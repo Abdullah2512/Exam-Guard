@@ -7,6 +7,7 @@ const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const roleRoutes = require('./routes/roleRoutes');
 const academicRoutes = require('./routes/academicRoutes');
+const { questionBankRouter, paperRouter } = require('./routes/questionBankRoutes');
 
 const app = express();
 
@@ -72,6 +73,8 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/roles', roleRoutes);
 app.use('/api/v1/academics', academicRoutes);
+app.use('/api/v1/question-bank', questionBankRouter);
+app.use('/api/v1/papers', paperRouter);
 
 // 404 & centralized error handler
 app.use(notFoundHandler);

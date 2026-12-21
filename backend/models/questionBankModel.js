@@ -447,28 +447,26 @@ const findQuestionVersionById = async (id, client = pool) => {
   if (!res.rows[0]) return null;
   const version = mapQuestionVersion(res.rows[0]);
 
-  const [optionsRes, topicsRes, outcomesRes] = await Promise.all([
-    client.query(
-      `SELECT * FROM question_options WHERE question_version_id = $1 ORDER BY option_label ASC`,
-      [id]
-    ),
-    client.query(
-      `SELECT t.id, t.course_id, t.name, t.created_at
-         FROM question_version_topics qvt
-         JOIN topics t ON t.id = qvt.topic_id
-        WHERE qvt.question_version_id = $1
-        ORDER BY t.name ASC`,
-      [id]
-    ),
-    client.query(
-      `SELECT o.id, o.course_id, o.outcome_code, o.description, o.created_at
-         FROM question_version_outcomes qvo
-         JOIN course_learning_outcomes o ON o.id = qvo.outcome_id
-        WHERE qvo.question_version_id = $1
-        ORDER BY o.outcome_code ASC`,
-      [id]
-    ),
-  ]);
+  const optionsRes = await client.query(
+    `SELECT * FROM question_options WHERE question_version_id = $1 ORDER BY option_label ASC`,
+    [id]
+  );
+  const topicsRes = await client.query(
+    `SELECT t.id, t.course_id, t.name, t.created_at
+       FROM question_version_topics qvt
+       JOIN topics t ON t.id = qvt.topic_id
+      WHERE qvt.question_version_id = $1
+      ORDER BY t.name ASC`,
+    [id]
+  );
+  const outcomesRes = await client.query(
+    `SELECT o.id, o.course_id, o.outcome_code, o.description, o.created_at
+       FROM question_version_outcomes qvo
+       JOIN course_learning_outcomes o ON o.id = qvo.outcome_id
+      WHERE qvo.question_version_id = $1
+      ORDER BY o.outcome_code ASC`,
+    [id]
+  );
 
   return {
     ...version,
