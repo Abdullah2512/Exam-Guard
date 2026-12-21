@@ -1,47 +1,25 @@
-
-const express = require('express');
-const cors = require('cors');
 require('dotenv').config();
+const app = require('./app');
 const pool = require('./config/db');
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-
-app.get('/', (req, res) => {
-  res.json({
-    success: true,
-    message: 'ExamGuard API is running!'
-  });
-});
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`ExamGuard server running on port ${PORT}`);
 });
 
-app.get('/api/health/db', async (req, res) => {
-  try {
-    const result = await pool.query(
-      'SELECT NOW() AS current_time'
-    );
+const shutdown = async (signal) => {
+  console.log(`${signal} received. Closing ExamGuard server...`);
+  server.close(async () => {
+    try {
+      await pool.end();
+      process.exit(0);
+    } catch (error) {
+      console.error('Error closing database pool:', error.message);
+      process.exit(1);
+    }
+  });
+};
 
-    res.json({
-      success: true,
-      message: 'Neon PostgreSQL connected!',
-      time: result.rows[0].current_time
-    });
-  } catch (error) {
-    console.error(error.message);
-
-    res.status(500).json({
-      success: false,
-      message: 'Database connection failed'
-    });
-  }
-});
-
-app.listen(PORT, () => {
-  console.log(`ExamGuard server running on port ${PORT}`);
-});
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
