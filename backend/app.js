@@ -10,6 +10,7 @@ const academicRoutes = require('./routes/academicRoutes');
 const { questionBankRouter, paperRouter } = require('./routes/questionBankRoutes');
 const { roomRouter, examSessionRouter, incidentRouter } = require('./routes/examOpsRoutes');
 const { gradingRouter, resultRouter } = require('./routes/gradingRoutes');
+const { notificationRouter, reportRouter, dashboardRouter, auditRouter } = require('./routes/systemRoutes');
 
 const app = express();
 
@@ -82,6 +83,10 @@ app.use('/api/v1/exam-sessions', examSessionRouter);
 app.use('/api/v1/incidents', incidentRouter);
 app.use('/api/v1/grading', gradingRouter);
 app.use('/api/v1/results', resultRouter);
+app.use('/api/v1/notifications', notificationRouter);
+app.use('/api/v1/reports', reportRouter);
+app.use('/api/v1/dashboards', dashboardRouter);
+app.use('/api/v1/audit-logs', auditRouter);
 
 // 404 & centralized error handler
 app.use(notFoundHandler);
