@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
-import { navigationGroups } from '../../app/navigation.js'
+import { getNavigationForUser } from '../../app/navigation.js'
+import { useAuth } from '../../features/auth/useAuth.js'
 
 function SidebarLink({ item, collapsed, onNavigate }) {
   const { icon: Icon, label, path } = item
@@ -26,9 +27,11 @@ function SidebarLink({ item, collapsed, onNavigate }) {
 }
 
 export default function SidebarNav({ collapsed = false, onNavigate }) {
+  const { user } = useAuth()
+
   return (
     <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto px-3 py-4 [scrollbar-color:var(--color-ink-muted)_transparent] [scrollbar-width:thin]">
-      {navigationGroups.map((group, index) => (
+      {getNavigationForUser(user).map((group, index) => (
         <div
           key={group.label ?? 'overview'}
           className={

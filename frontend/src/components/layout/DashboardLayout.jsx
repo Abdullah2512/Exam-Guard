@@ -1,22 +1,26 @@
 import { useCallback, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { navigationItems } from '../../app/navigation.js'
+import { findItemByPath, getItemForUser } from '../../app/navigation.js'
+import { useAuth } from '../../features/auth/useAuth.js'
 import MobileSidebar from './MobileSidebar.jsx'
 import Sidebar from './Sidebar.jsx'
 import Topbar from './Topbar.jsx'
 
+function getPageTitle(pathname, user) {
+  const item = findItemByPath(pathname)
+  if (!item) return 'Page not found'
+  return getItemForUser(item, user)?.label ?? 'No access'
+}
+
 export default function DashboardLayout() {
+  const { user } = useAuth()
   const [collapsed, setCollapsed] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
 
   const closeMenu = useCallback(() => setMenuOpen(false), [])
 
-  // Match on the path segment so future nested routes keep their module title.
-  const currentItem = navigationItems.find(
-    ({ path }) => pathname === path || pathname.startsWith(`${path}/`),
-  )
-  const title = currentItem?.label ?? 'Page not found'
+  const title = getPageTitle(pathname, user)
 
   return (
     <div className="flex min-h-dvh">
