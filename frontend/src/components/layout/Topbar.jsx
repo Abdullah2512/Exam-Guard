@@ -1,9 +1,7 @@
 import { Bell, Menu, Search } from 'lucide-react'
-import { demoUser } from '../../lib/demoUser.js'
-import Avatar from '../ui/Avatar.jsx'
 import IconButton from '../ui/IconButton.jsx'
 import Breadcrumb from './Breadcrumb.jsx'
-import UserSummary from './UserSummary.jsx'
+import UserMenu from './UserMenu.jsx'
 
 const iconButtonClasses = 'text-ink-muted hover:bg-canvas hover:text-ink'
 
@@ -38,9 +36,8 @@ export default function Topbar({ title, onOpenMenu }) {
 
       <IconButton icon={Bell} label="Notifications" className={iconButtonClasses} />
 
-      <div className="flex items-center gap-3 sm:border-l sm:pl-4">
-        <Avatar initials={demoUser.initials} />
-        <UserSummary user={demoUser} className="hidden xl:block" />
+      <div className="sm:border-l sm:pl-4">
+        <UserMenu />
       </div>
     </header>
   )

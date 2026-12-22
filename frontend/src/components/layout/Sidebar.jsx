@@ -1,5 +1,6 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { demoUser } from '../../lib/demoUser.js'
+import { toDisplayUser } from '../../features/auth/displayUser.js'
+import { useAuth } from '../../features/auth/useAuth.js'
 import Avatar from '../ui/Avatar.jsx'
 import Logo from '../ui/Logo.jsx'
 import SidebarNav from './SidebarNav.jsx'
@@ -48,15 +49,18 @@ export default function Sidebar({ collapsed, onToggle }) {
 }
 
 export function SidebarUser({ collapsed = false }) {
+  const { user } = useAuth()
+  const displayUser = toDisplayUser(user)
+
   return (
     <div
       className={`flex shrink-0 items-center gap-3 bg-charcoal-soft py-3.5 ${
         collapsed ? 'justify-center' : 'px-6'
       }`}
-      title={collapsed ? `${demoUser.name}, ${demoUser.role}` : undefined}
+      title={collapsed ? `${displayUser.name}, ${displayUser.role}` : undefined}
     >
-      <Avatar initials={demoUser.initials} />
-      {!collapsed && <UserSummary user={demoUser} inverted />}
+      <Avatar initials={displayUser.initials} />
+      {!collapsed && <UserSummary user={displayUser} inverted />}
     </div>
   )
 }
