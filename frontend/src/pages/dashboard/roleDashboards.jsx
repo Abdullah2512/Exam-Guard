@@ -149,7 +149,7 @@ export const roleDashboards = {
               value: kpis.papers_ready_to_release,
               path: '/paper-moderation?status=approved',
             },
-            { label: 'Results to publish', value: kpis.results_ready_to_publish, path: '/results' },
+            { label: 'Results to publish', value: kpis.results_ready_to_publish, path: '/results/all?status=approved' },
           ]}
         />
       </>
@@ -162,7 +162,7 @@ export const roleDashboards = {
     quickActions: [
       { label: 'Review papers', path: '/paper-moderation?status=submitted' },
       { label: 'Review questions', path: '/question-bank?versionStatus=submitted' },
-      { label: 'Review results', path: '/results' },
+      { label: 'Review results', path: '/results/all?status=submitted' },
     ],
     getStats: ({ kpis }) => [
       {
@@ -189,8 +189,8 @@ export const roleDashboards = {
         title="Mark Requests"
         description="Requested or under review"
         items={[
-          { label: 'Grace marks', value: kpis.pending_grace_requests, path: '/results' },
-          { label: 'Rechecking', value: kpis.pending_rechecking_requests, path: '/results' },
+          { label: 'Grace marks', value: kpis.pending_grace_requests, path: '/results/grace-marks' },
+          { label: 'Rechecking', value: kpis.pending_rechecking_requests, path: '/results/rechecking' },
         ]}
       />
     ),
@@ -224,7 +224,7 @@ export const roleDashboards = {
         description="Drafts, and work returned for revision"
         items={[
           { label: 'Papers to finish', value: kpis.editable_papers, path: '/paper-moderation' },
-          { label: 'Results to submit', value: kpis.pending_results, path: '/results' },
+          { label: 'Results to submit', value: kpis.pending_results, path: '/results/all' },
         ]}
       />
     ),

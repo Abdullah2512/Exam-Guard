@@ -111,13 +111,9 @@ const navigationGroups = [
         label: 'Results & Grading',
         path: '/results',
         icon: ClipboardCheck,
-        summary: 'Marks entry, grading, result moderation and publication.',
         roles: [ADMINISTRATOR, EXAM_COORDINATOR, MODERATOR, INSTRUCTOR, STUDENT],
         roleText: {
-          [STUDENT]: {
-            label: 'My Results',
-            summary: 'Your published results and rechecking requests.',
-          },
+          [STUDENT]: { label: 'My Results' },
         },
       },
       {

@@ -78,6 +78,22 @@ const datesFilter = {
   },
 }
 
+/** The same for marking, which starts from exams held up to today. */
+const heldFilter = {
+  name: 'dates',
+  label: 'Dates',
+  emptyLabel: 'Up to today',
+  options: [
+    { value: 'today', label: 'Today' },
+    { value: 'later', label: 'After today' },
+    { value: 'all', label: 'All dates' },
+  ],
+  toParams(value) {
+    if (value === 'today') return { from: getMidnight() }
+    return value === 'later' ? { from: getMidnight(1), to: '' } : { to: '' }
+  },
+}
+
 const statusFilter = {
   name: 'status',
   label: 'Status',
@@ -92,9 +108,13 @@ const termFilter = {
   lookup: termLookup,
 }
 
+const createFilters = (dates) => ({ canManage }) =>
+  canManage ? [dates, statusFilter, termFilter] : [dates, statusFilter]
+
 /** Filters for an exam list. Only those who manage exams see several terms at once. */
-export const getExamFilters = ({ canManage }) =>
-  canManage ? [datesFilter, statusFilter, termFilter] : [datesFilter, statusFilter]
+export const getExamFilters = createFilters(datesFilter)
+export const getHeldExamFilters = createFilters(heldFilter)
 
 /** The list's starting point, for `baseParams`; keep the result in useMemo. */
 export const getUpcomingParams = () => ({ from: getMidnight() })
+export const getHeldParams = () => ({ to: getMidnight(1, 1) })

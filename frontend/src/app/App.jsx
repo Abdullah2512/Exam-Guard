@@ -6,6 +6,8 @@ import { GuestRoute, ProtectedRoute } from '../features/auth/RouteGuards.jsx'
 import RoleRoute from '../features/auth/RoleRoute.jsx'
 import ExamAccessRoute from '../features/exams/ExamAccessRoute.jsx'
 import { outcomes, topics } from '../features/question-bank/catalogs.js'
+import { graceRequests, recheckingRequests } from '../features/results/requestKinds.js'
+import ResultAccessRoute from '../features/results/ResultAccessRoute.jsx'
 import AcademicPages from '../pages/academic/AcademicPages.jsx'
 import DashboardPage from '../pages/dashboard/DashboardPage.jsx'
 import ExamPage from '../pages/exams/ExamPage.jsx'
@@ -20,6 +22,16 @@ import PapersPage from '../pages/papers/PapersPage.jsx'
 import CatalogPage from '../pages/question-bank/CatalogPage.jsx'
 import QuestionPage from '../pages/question-bank/QuestionPage.jsx'
 import QuestionsPage from '../pages/question-bank/QuestionsPage.jsx'
+import GradebookPage from '../pages/results/GradebookPage.jsx'
+import MarksPage from '../pages/results/MarksPage.jsx'
+import RequestPage from '../pages/results/RequestPage.jsx'
+import {
+  AllResultsPage,
+  MyResultsPage,
+  RequestsPage,
+  ResultsHomePage,
+} from '../pages/results/ResultListPages.jsx'
+import ResultPage from '../pages/results/ResultPage.jsx'
 import RoomPage from '../pages/seating/RoomPage.jsx'
 import RoomsPage from '../pages/seating/RoomsPage.jsx'
 import SeatingPage from '../pages/seating/SeatingPage.jsx'
@@ -75,6 +87,26 @@ export default function App() {
                   <Route path="/invigilation" element={<InvigilationPage />} />
                   <Route element={<ExamAccessRoute need="canManage" fallback="/invigilation" />}>
                     <Route path="/invigilation/:examId" element={<ExamInvigilatorsPage />} />
+                  </Route>
+                </Route>
+                <Route element={<RoleRoute item={findItemByPath('/results')} />}>
+                  <Route path="/results" element={<ResultsHomePage />} />
+                  <Route path="/results/:resultId" element={<ResultPage />} />
+                  <Route path="/results/rechecking" element={<RequestsPage kind={recheckingRequests} />} />
+                  <Route path="/results/rechecking/:requestId" element={<RequestPage kind={recheckingRequests} />} />
+                  <Route element={<ResultAccessRoute need="isStudent" />}>
+                    <Route path="/results/mine" element={<MyResultsPage />} />
+                  </Route>
+                  <Route element={<ResultAccessRoute need="isStaff" />}>
+                    <Route path="/results/all" element={<AllResultsPage />} />
+                    <Route path="/results/exams/:examId" element={<GradebookPage />} />
+                  </Route>
+                  <Route element={<ResultAccessRoute need="canGrade" />}>
+                    <Route path="/results/exams/:examId/students/:enrollmentId" element={<MarksPage />} />
+                  </Route>
+                  <Route element={<ResultAccessRoute need="canSeeGrace" />}>
+                    <Route path="/results/grace-marks" element={<RequestsPage kind={graceRequests} />} />
+                    <Route path="/results/grace-marks/:requestId" element={<RequestPage kind={graceRequests} />} />
                   </Route>
                 </Route>
                 {placeholderItems.map((item) => (

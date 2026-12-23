@@ -39,6 +39,7 @@ function Filter({ filter, value, params, onChange }) {
  * and shared links restore it; `urlPrefix` separates two lists on one page.
  *
  * fetchPage(params) -> { items, meta } must be stable, as must `baseParams`.
+ * Without a `searchLabel` there is no search box, for lists the API cannot search.
  * filters: { name, label, emptyLabel, options | lookup, toParams?(value),
  *   getLookupParams?(read) narrows a lookup by another filter's value,
  *   resets?: names of the filters cleared when this one changes }
@@ -56,7 +57,7 @@ export default function RecordList({
   const [searchParams, setSearchParams] = useSearchParams()
   const read = (name) => searchParams.get(urlPrefix + name) ?? ''
 
-  const search = read('search')
+  const search = searchLabel ? read('search') : ''
   const page = Math.max(1, Number.parseInt(read('page'), 10) || 1)
   const isFiltered = Boolean(search.trim()) || filters.some(({ name }) => read(name))
 
@@ -88,17 +89,20 @@ export default function RecordList({
     )
   }
 
+  const clearLabel = searchLabel ? 'Clear search and filters' : 'Clear filters'
   const clearFilters = () =>
     update(Object.fromEntries(['search', 'page', ...filters.map(({ name }) => name)].map((name) => [name, ''])))
 
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SearchField
-          label={searchLabel}
-          value={search}
-          onChange={(value) => update({ search: value, page: '' })}
-        />
+        {searchLabel && (
+          <SearchField
+            label={searchLabel}
+            value={search}
+            onChange={(value) => update({ search: value, page: '' })}
+          />
+        )}
         {filters.map((filter) => (
           <Filter
             key={filter.name}
@@ -130,7 +134,9 @@ export default function RecordList({
               {data.meta.total > 0
                 ? 'This page is past the end of the list.'
                 : isFiltered
-                  ? 'Nothing matches your search and filters.'
+                  ? searchLabel
+                    ? 'Nothing matches your search and filters.'
+                    : 'Nothing matches your filters.'
                   : emptyText}
             </p>
             {data.meta.total > 0 ? (
@@ -140,7 +146,7 @@ export default function RecordList({
             ) : (
               isFiltered && (
                 <Button variant="secondary" onClick={clearFilters} className="mt-4">
-                  Clear search and filters
+                  {clearLabel}
                 </Button>
               )
             )}
@@ -149,7 +155,7 @@ export default function RecordList({
         {error && isFiltered && (
           <div className="px-5 pb-5">
             <Button variant="secondary" onClick={clearFilters}>
-              Clear search and filters
+              {clearLabel}
             </Button>
           </div>
         )}
