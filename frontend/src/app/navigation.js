@@ -39,24 +39,16 @@ const navigationGroups = [
         label: 'User Management',
         path: '/users',
         icon: Users,
-        summary: 'Accounts, roles and access for staff and students.',
         roles: [ADMINISTRATOR],
       },
       {
         label: 'Academic Management',
         path: '/academics',
         icon: GraduationCap,
-        summary: 'Departments, programs, courses, terms and enrollments.',
         roles: [ADMINISTRATOR, INSTRUCTOR, STUDENT],
         roleText: {
-          [INSTRUCTOR]: {
-            label: 'My Courses',
-            summary: 'The course offerings assigned to you and their students.',
-          },
-          [STUDENT]: {
-            label: 'My Courses',
-            summary: 'The courses you are enrolled in this term.',
-          },
+          [INSTRUCTOR]: { label: 'My Courses' },
+          [STUDENT]: { label: 'My Courses' },
         },
       },
     ],

@@ -3,6 +3,7 @@ import { LoaderCircle } from 'lucide-react'
 const variants = {
   primary: 'bg-teal text-surface enabled:hover:bg-charcoal',
   secondary: 'border bg-surface enabled:hover:bg-canvas',
+  danger: 'bg-danger text-surface enabled:hover:bg-charcoal',
 }
 
 export default function Button({

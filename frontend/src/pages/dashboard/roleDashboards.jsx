@@ -78,18 +78,18 @@ export const roleDashboards = {
             title="Accounts Needing Attention"
             description="Users who cannot sign in"
             items={[
-              { label: 'Pending activation', value: usersByStatus.pending ?? 0, path: '/users' },
-              { label: 'Locked', value: usersByStatus.locked ?? 0, path: '/users' },
-              { label: 'Inactive', value: usersByStatus.inactive ?? 0, path: '/users' },
+              { label: 'Pending activation', value: usersByStatus.pending ?? 0, path: '/users?status=pending' },
+              { label: 'Locked', value: usersByStatus.locked ?? 0, path: '/users?status=locked' },
+              { label: 'Inactive', value: usersByStatus.inactive ?? 0, path: '/users?status=inactive' },
             ]}
           />
           <CountList
             title="Academic Structure"
             description="Active records"
             items={[
-              { label: 'Departments', value: kpis.departments, path: '/academics' },
-              { label: 'Programs', value: kpis.programs, path: '/academics' },
-              { label: 'Courses', value: kpis.courses, path: '/academics' },
+              { label: 'Departments', value: kpis.departments, path: '/academics/departments' },
+              { label: 'Programs', value: kpis.programs, path: '/academics/programs' },
+              { label: 'Courses', value: kpis.courses, path: '/academics/courses' },
             ]}
           />
         </div>

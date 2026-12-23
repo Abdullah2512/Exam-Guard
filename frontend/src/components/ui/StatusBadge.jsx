@@ -3,6 +3,7 @@ const toneClasses = {
   warning: 'bg-warning',
   danger: 'bg-danger',
   info: 'bg-teal',
+  neutral: 'bg-ink-muted',
 }
 
 /** The tone colors only the marker, so the label keeps full text contrast. */

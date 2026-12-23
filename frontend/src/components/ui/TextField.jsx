@@ -1,8 +1,9 @@
 import { useId } from 'react'
+import FieldMessage from './FieldMessage.jsx'
 
-export default function TextField({ label, error, trailing, ...inputProps }) {
+export default function TextField({ label, hint, error, trailing, ...inputProps }) {
   const id = useId()
-  const errorId = `${id}-error`
+  const messageId = `${id}-message`
 
   return (
     <div>
@@ -14,7 +15,7 @@ export default function TextField({ label, error, trailing, ...inputProps }) {
         <input
           id={id}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={error || hint ? messageId : undefined}
           className={`h-11 w-full border bg-surface pl-3 text-base focus:outline-2 focus:-outline-offset-1 sm:text-sm ${
             trailing ? 'pr-11' : 'pr-3'
           } ${error ? 'border-danger focus:outline-danger' : 'border-ink-muted focus:outline-teal'}`}
@@ -22,11 +23,7 @@ export default function TextField({ label, error, trailing, ...inputProps }) {
         />
         {trailing && <div className="absolute inset-y-0 right-0.5 flex items-center">{trailing}</div>}
       </div>
-      {error && (
-        <p id={errorId} className="mt-1.5 text-danger">
-          {error}
-        </p>
-      )}
+      <FieldMessage id={messageId} error={error} hint={hint} />
     </div>
   )
 }

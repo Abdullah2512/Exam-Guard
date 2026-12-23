@@ -1,3 +1,4 @@
+import { foldLastColumn } from '../../components/ui/foldLastColumn.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
 import { formatDate, formatTime } from '../../lib/format.js'
 
@@ -13,22 +14,6 @@ const assignmentStatuses = {
 function renderStatus(statuses, status) {
   const { label, tone } = statuses[status] ?? { label: status, tone: 'info' }
   return <StatusBadge tone={tone}>{label}</StatusBadge>
-}
-
-/** On very narrow panels, shows the last column's content under the main one. */
-function foldLastColumn(mainColumn, lastColumn) {
-  return [
-    {
-      ...mainColumn,
-      render: (row) => (
-        <>
-          {mainColumn.render(row)}
-          <div className="mt-2 @xs:hidden">{lastColumn.render(row)}</div>
-        </>
-      ),
-    },
-    { ...lastColumn, className: `hidden @xs:table-cell ${lastColumn.className ?? ''}` },
-  ]
 }
 
 const dateColumn = {

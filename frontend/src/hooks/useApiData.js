@@ -1,29 +1,31 @@
 import { useCallback, useEffect, useState } from 'react'
 
-const LOADING = { data: null, error: null, isLoading: true }
-
-/** Loads data on mount. `fetcher` must be a stable function, not an inline one. */
+/**
+ * Loads data on mount and whenever `fetcher` changes, so it must be a stable
+ * function (module-level or from useCallback). While a newer request runs,
+ * `data` keeps the previous result and `isLoading` is true.
+ */
 export function useApiData(fetcher) {
-  const [state, setState] = useState(LOADING)
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState({ data: null, error: null })
 
   useEffect(() => {
-    if (!state.isLoading) return undefined
-
     let active = true
     fetcher()
       .then(
-        (data) => ({ data, error: null, isLoading: false }),
-        (error) => ({ data: null, error, isLoading: false }),
+        (data) => ({ data, error: null }),
+        (error) => ({ data: null, error }),
       )
-      .then((nextState) => {
-        if (active) setState(nextState)
+      .then((outcome) => {
+        if (active) setResult({ ...outcome, fetcher, attempt })
       })
     return () => {
       active = false
     }
-  }, [fetcher, state.isLoading])
+  }, [fetcher, attempt])
 
-  const reload = useCallback(() => setState(LOADING), [])
+  const reload = useCallback(() => setAttempt((count) => count + 1), [])
 
-  return { ...state, reload }
+  const isLoading = result.fetcher !== fetcher || result.attempt !== attempt
+  return { data: result.data, error: isLoading ? null : result.error, isLoading, reload }
 }
