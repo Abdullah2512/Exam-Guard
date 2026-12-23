@@ -67,7 +67,7 @@ export default function CatalogPage({ catalog }) {
   // Used as the list's key, so that a change loads it again.
   const [version, setVersion] = useState(0)
 
-  const { canAuthor, seesUntaughtCourses } = getQuestionBankAccess(user)
+  const { canAuthor, seesEveryQuestion, seesUntaughtCourses } = getQuestionBankAccess(user)
   const fetchPage = useCallback((params) => fetchCatalog(resource, params), [resource])
   const columns = useMemo(() => getColumns(catalog, canAuthor && setDialog), [catalog, canAuthor])
   const filters = useMemo(
@@ -76,10 +76,10 @@ export default function CatalogPage({ catalog }) {
         name: 'courseId',
         label: 'Course',
         emptyLabel: 'All courses',
-        lookup: getFilterCourseLookup(user),
+        lookup: getFilterCourseLookup(seesEveryQuestion),
       },
     ],
-    [user],
+    [seesEveryQuestion],
   )
 
   const closeDialog = () => setDialog(null)

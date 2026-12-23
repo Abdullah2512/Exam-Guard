@@ -40,11 +40,9 @@ const taughtCourseLookup = {
   toOption: (course) => ({ id: course.id, label: `${course.courseCode} ${course.title}` }),
 }
 
-/** Courses to filter by: those whose questions, topics or outcomes the user sees. */
-export function getFilterCourseLookup(user) {
-  const { seesEveryQuestion } = getQuestionBankAccess(user)
-  return seesEveryQuestion ? courseLookup : taughtCourseLookup
-}
+/** Courses to filter by, for a list that covers every course or only taught ones. */
+export const getFilterCourseLookup = (coversEveryCourse) =>
+  coversEveryCourse ? courseLookup : taughtCourseLookup
 
 /** The course field of a create form, offering what the user can author for. */
 export function getCourseField(user) {

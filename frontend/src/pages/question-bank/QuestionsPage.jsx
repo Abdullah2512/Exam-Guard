@@ -73,12 +73,12 @@ const columns = [
 
 const getLookupParams = (read) => (read('courseId') ? { courseId: read('courseId') } : {})
 
-const getFilters = (user) => [
+const getFilters = (seesEveryQuestion) => [
   {
     name: 'courseId',
     label: 'Course',
     emptyLabel: 'All courses',
-    lookup: getFilterCourseLookup(user),
+    lookup: getFilterCourseLookup(seesEveryQuestion),
     resets: ['topicId', 'outcomeId'],
   },
   { name: 'topicId', label: 'Topic', emptyLabel: 'All topics', lookup: topicLookup, getLookupParams },
@@ -112,7 +112,7 @@ export default function QuestionsPage() {
   const [creating, setCreating] = useState(false)
 
   const { canAuthor, seesEveryQuestion } = getQuestionBankAccess(user)
-  const filters = useMemo(() => getFilters(user), [user])
+  const filters = useMemo(() => getFilters(seesEveryQuestion), [seesEveryQuestion])
   const fields = useMemo(() => getQuestionFields({ courseField: getCourseField(user) }), [user])
 
   return (

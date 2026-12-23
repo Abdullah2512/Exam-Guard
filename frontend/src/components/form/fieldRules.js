@@ -1,7 +1,7 @@
 /**
  * Field definition used by FormDialog:
  * { name, label, type?, hint?, required?: boolean | (values) => boolean,
- *   maxLength?, validate?(value, values) -> message, visible?(values),
+ *   requiredText?, maxLength?, validate?(value, values) -> message, visible?(values),
  *   resets?: names cleared when this field changes, inputProps? }
  * type: text (default), email, number, date, password, textarea,
  *   select and checkboxes ({ options }), or record and records ({ lookup,
@@ -27,13 +27,13 @@ function isEmpty(value) {
 }
 
 function getFieldError(field, values) {
-  const { label, type, maxLength, validate } = field
+  const { label, type, maxLength, requiredText, validate } = field
   const value = values[field.name]
 
   if (isEmpty(value)) {
     if (!isRequired(field, values)) return undefined
     if (type === 'checkboxes') return 'Select at least one.'
-    return `${label} is required.`
+    return requiredText ?? `${label} is required.`
   }
   if (maxLength && value.trim().length > maxLength) return `Use ${maxLength} characters or fewer.`
   return validate?.(value, values)

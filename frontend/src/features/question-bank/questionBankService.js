@@ -33,7 +33,7 @@ export const deleteCatalogItem = (resource, id) => remove(`${resource}/${id}`)
 // ---- Questions ----
 
 /**
- * Lists questions, each with its `latest` version or null. The API's list has
+ * Lists questions, each with its `versions` and its `latest` one or null. The API's list has
  * no question text, type, difficulty or marks, so each row's versions (newest
  * first) are requested too; keep `limit` small.
  */
@@ -41,10 +41,16 @@ export async function fetchQuestions(params) {
   const { items, meta } = await fetchCatalog('questions', params)
   const versions = await Promise.all(items.map(({ id }) => getData(`questions/${id}/versions`)))
   return {
-    items: items.map((question, index) => ({ ...question, latest: versions[index][0] ?? null })),
+    items: items.map((question, index) => ({
+      ...question,
+      versions: versions[index],
+      latest: versions[index][0] ?? null,
+    })),
     meta,
   }
 }
+
+export const fetchQuestionVersion = (id) => getData(versionPath(id))
 
 /** A question with its `versions`, and the full `version` asked for or the latest. */
 export async function fetchQuestion(id, versionNumber) {
@@ -52,7 +58,7 @@ export async function fetchQuestion(id, versionNumber) {
   const chosen =
     question.versions.find((version) => version.versionNumber === versionNumber) ??
     question.versions[0]
-  return { ...question, version: chosen ? await getData(versionPath(chosen.id)) : null }
+  return { ...question, version: chosen ? await fetchQuestionVersion(chosen.id) : null }
 }
 
 /** Whether the user is assigned to an offering of the course, which lets them author for it. */

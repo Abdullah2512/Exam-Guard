@@ -1,22 +1,9 @@
 import AnswerOptionsField from './AnswerOptionsField.jsx'
 import { outcomeLookup, toOutcomeLabel, topicLookup } from './lookups.js'
+import { validateMarks } from './marks.js'
 import { DIFFICULTIES, hasOptions, QUESTION_TYPES } from './questionRules.js'
 
 const LONG_TEXT = 5000
-
-function validateMarks(text) {
-  if (!/^\d+(\.\d{1,2})?$/.test(text.trim())) {
-    return 'Enter a number with at most two decimal places.'
-  }
-  const marks = Number(text)
-  if (marks <= 0 || marks > 999999.99) return 'Enter marks between 0.01 and 999,999.99.'
-  // The API's own two-decimals check rounds in floating point, so it refuses
-  // some valid values, such as 1.1, with a message that would mislead.
-  if (Math.round(marks * 100) !== marks * 100) {
-    return `The server does not accept ${text.trim()}. Use a nearby value ending in .25, .5 or .75.`
-  }
-  return undefined
-}
 
 function validateOptions(options) {
   if (options.length < 2) return 'Add at least two options.'
@@ -57,6 +44,7 @@ export function getQuestionFields({ courseField, courseId }) {
       control: AnswerOptionsField,
       emptyValue: [],
       required: true,
+      requiredText: 'Add at least two options.',
       hint: 'Tick every correct option.',
       visible: (values) => hasOptions(values.questionType),
       validate: validateOptions,
@@ -79,6 +67,7 @@ export function getQuestionFields({ courseField, courseId }) {
       name: 'defaultMarks',
       label: 'Marks',
       required: true,
+      requiredText: 'Enter the marks.',
       validate: validateMarks,
       inputProps: { inputMode: 'decimal' },
     },

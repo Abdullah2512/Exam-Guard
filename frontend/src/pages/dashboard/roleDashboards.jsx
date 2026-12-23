@@ -147,7 +147,7 @@ export const roleDashboards = {
             {
               label: 'Papers to release',
               value: kpis.papers_ready_to_release,
-              path: '/paper-moderation',
+              path: '/paper-moderation?status=approved',
             },
             { label: 'Results to publish', value: kpis.results_ready_to_publish, path: '/results' },
           ]}
@@ -160,7 +160,7 @@ export const roleDashboards = {
     title: 'Moderation queue',
     intro: 'Questions, papers and results waiting for review.',
     quickActions: [
-      { label: 'Review papers', path: '/paper-moderation' },
+      { label: 'Review papers', path: '/paper-moderation?status=submitted' },
       { label: 'Review questions', path: '/question-bank?versionStatus=submitted' },
       { label: 'Review results', path: '/results' },
     ],

@@ -5,8 +5,10 @@ const tones = {
   open: 'success',
   enrolled: 'success',
   approved: 'success',
+  released: 'success',
   planned: 'info',
   submitted: 'info',
+  under_moderation: 'info',
   pending: 'warning',
   withdrawn: 'warning',
   revision_required: 'warning',
@@ -15,7 +17,7 @@ const tones = {
   rejected: 'danger',
 }
 
-/** Badge for the status values of accounts, academic records and questions. */
+/** Badge for the status values of accounts, academic records, questions and papers. */
 export default function RecordStatus({ status }) {
   const label = status.replaceAll('_', ' ')
 

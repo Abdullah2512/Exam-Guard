@@ -66,17 +66,10 @@ const navigationGroups = [
         label: 'Paper Moderation',
         path: '/paper-moderation',
         icon: FileCheck2,
-        summary: 'Paper review, moderator comments and approvals.',
         roles: [ADMINISTRATOR, EXAM_COORDINATOR, MODERATOR, INSTRUCTOR],
         roleText: {
-          [EXAM_COORDINATOR]: {
-            label: 'Exam Papers',
-            summary: 'Approved papers that are ready to release.',
-          },
-          [INSTRUCTOR]: {
-            label: 'Exam Papers',
-            summary: 'Your paper drafts, submissions and moderator feedback.',
-          },
+          [EXAM_COORDINATOR]: { label: 'Exam Papers' },
+          [INSTRUCTOR]: { label: 'Exam Papers' },
         },
       },
       {

@@ -23,7 +23,7 @@ export default function FormField({ field, values, error, onChange }) {
 
   if (field.control) {
     const CustomControl = field.control
-    return <CustomControl {...common} onChange={handleChange} />
+    return <CustomControl {...common} {...field.inputProps} onChange={handleChange} />
   }
   if (type === 'checkboxes') {
     return <CheckboxGroup {...common} name={name} options={options} onChange={handleChange} />

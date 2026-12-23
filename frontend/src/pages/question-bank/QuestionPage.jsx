@@ -1,13 +1,11 @@
 import { useCallback, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import FormDialog from '../../components/form/FormDialog.jsx'
 import DetailHeader from '../../components/records/DetailHeader.jsx'
+import VersionsPanel from '../../components/records/VersionsPanel.jsx'
 import Button from '../../components/ui/Button.jsx'
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx'
-import DataTable from '../../components/ui/DataTable.jsx'
 import LoadState from '../../components/ui/LoadState.jsx'
-import Panel from '../../components/ui/Panel.jsx'
-import RecordStatus from '../../components/ui/RecordStatus.jsx'
 import { useToast } from '../../components/ui/toastContext.js'
 import { useAuth } from '../../features/auth/useAuth.js'
 import {
@@ -33,7 +31,6 @@ import {
 } from '../../features/question-bank/questionRules.js'
 import VersionPanel from '../../features/question-bank/VersionPanel.jsx'
 import { useApiData } from '../../hooks/useApiData.js'
-import { formatDateTime } from '../../lib/format.js'
 
 /** Whether the API lets the user change a question that they can already read. */
 async function fetchCanEdit(user, question) {
@@ -42,32 +39,6 @@ async function fetchCanEdit(user, question) {
   if (!seesUntaughtCourses || question.createdBy === user.id) return true
   return fetchTeachesCourse(question.courseId, user.id)
 }
-
-const getVersionColumns = (shownId) => [
-  {
-    key: 'version',
-    header: 'Version',
-    className: 'w-full',
-    render: ({ id, versionNumber }) =>
-      id === shownId ? (
-        <span className="font-medium">Version {versionNumber} (shown above)</span>
-      ) : (
-        <Link
-          to={`?version=${versionNumber}`}
-          className="font-medium text-teal hover:underline"
-        >
-          Version {versionNumber}
-        </Link>
-      ),
-  },
-  {
-    key: 'created',
-    header: 'Created',
-    className: 'hidden whitespace-nowrap @md:table-cell',
-    render: ({ createdAt }) => formatDateTime(createdAt),
-  },
-  { key: 'status', header: 'Status', render: ({ status }) => <RecordStatus status={status} /> },
-]
 
 export default function QuestionPage() {
   const { questionId } = useParams()
@@ -179,15 +150,7 @@ function Question({ questionId }) {
         </p>
       )}
 
-      {versions.length > 1 && (
-        <Panel title="All versions">
-          <DataTable
-            caption="All versions"
-            columns={getVersionColumns(version.id)}
-            rows={versions}
-          />
-        </Panel>
-      )}
+      {versions.length > 1 && <VersionsPanel versions={versions} shownId={version.id} />}
 
       {dialog === 'edit' && (
         <FormDialog

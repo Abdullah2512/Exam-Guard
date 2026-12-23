@@ -10,6 +10,8 @@ import DashboardPage from '../pages/dashboard/DashboardPage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 import PlaceholderPage from '../pages/PlaceholderPage.jsx'
+import PaperPage from '../pages/papers/PaperPage.jsx'
+import PapersPage from '../pages/papers/PapersPage.jsx'
 import CatalogPage from '../pages/question-bank/CatalogPage.jsx'
 import QuestionPage from '../pages/question-bank/QuestionPage.jsx'
 import QuestionsPage from '../pages/question-bank/QuestionsPage.jsx'
@@ -43,6 +45,10 @@ export default function App() {
                   <Route path="/question-bank/questions/:questionId" element={<QuestionPage />} />
                   <Route path="/question-bank/topics" element={<CatalogPage key="topics" catalog={topics} />} />
                   <Route path="/question-bank/outcomes" element={<CatalogPage key="outcomes" catalog={outcomes} />} />
+                </Route>
+                <Route element={<RoleRoute item={findItemByPath('/paper-moderation')} />}>
+                  <Route path="/paper-moderation" element={<PapersPage />} />
+                  <Route path="/paper-moderation/:paperId" element={<PaperPage />} />
                 </Route>
                 {placeholderItems.map((item) => (
                   <Route key={item.path} element={<RoleRoute item={item} />}>
