@@ -64,6 +64,13 @@ export async function addPaperQuestions(versionId, selected) {
   }
 }
 
+/** Adds what all the rules ask for, or nothing. */
+export const addRandomQuestions = (versionId, rules) =>
+  post(`/versions/${versionId}/random-questions`, { rules })
+
+/** The server records every call in the audit log, as it holds the whole paper. */
+export const fetchPrintablePaper = (versionId) => getData(`versions/${versionId}/print`)
+
 export const updateMarks = (versionId, id, marks) =>
   updateQuestion(versionId, id, { maxMarks: Number(marks) })
 

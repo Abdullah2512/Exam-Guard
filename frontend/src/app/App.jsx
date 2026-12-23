@@ -8,19 +8,23 @@ import ExamAccessRoute from '../features/exams/ExamAccessRoute.jsx'
 import { outcomes, topics } from '../features/question-bank/catalogs.js'
 import { graceRequests, recheckingRequests } from '../features/results/requestKinds.js'
 import ResultAccessRoute from '../features/results/ResultAccessRoute.jsx'
+import AccountPage from '../pages/account/AccountPage.jsx'
 import AcademicPages from '../pages/academic/AcademicPages.jsx'
 import AuditLogPage from '../pages/audit/AuditLogPage.jsx'
 import AuditLogsPage from '../pages/audit/AuditLogsPage.jsx'
 import DashboardPage from '../pages/dashboard/DashboardPage.jsx'
 import ExamPage from '../pages/exams/ExamPage.jsx'
 import ExamsPage from '../pages/exams/ExamsPage.jsx'
+import AttendancePage from '../pages/invigilation/AttendancePage.jsx'
 import ExamInvigilatorsPage from '../pages/invigilation/ExamInvigilatorsPage.jsx'
+import IncidentPage from '../pages/invigilation/IncidentPage.jsx'
+import IncidentsPage from '../pages/invigilation/IncidentsPage.jsx'
 import InvigilationPage from '../pages/invigilation/InvigilationPage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 import NotificationsPage from '../pages/notifications/NotificationsPage.jsx'
-import PlaceholderPage from '../pages/PlaceholderPage.jsx'
 import PaperPage from '../pages/papers/PaperPage.jsx'
+import PaperPrintPage from '../pages/papers/PaperPrintPage.jsx'
 import PapersPage from '../pages/papers/PapersPage.jsx'
 import CatalogPage from '../pages/question-bank/CatalogPage.jsx'
 import QuestionPage from '../pages/question-bank/QuestionPage.jsx'
@@ -41,14 +45,16 @@ import RoomPage from '../pages/seating/RoomPage.jsx'
 import RoomsPage from '../pages/seating/RoomsPage.jsx'
 import SeatingPage from '../pages/seating/SeatingPage.jsx'
 import SeatingPlanPage from '../pages/seating/SeatingPlanPage.jsx'
+import SeatingPrintPage from '../pages/seating/SeatingPrintPage.jsx'
+import ImportStudentsPage from '../pages/users/ImportStudentsPage.jsx'
 import UserDetailPage from '../pages/users/UserDetailPage.jsx'
 import UsersPage from '../pages/users/UsersPage.jsx'
 import {
+  ACCOUNT_PATH,
   DASHBOARD_PATH,
   findItemByPath,
   LOGIN_PATH,
   NOTIFICATIONS_PATH,
-  placeholderItems,
 } from './navigation.js'
 
 export default function App() {
@@ -62,12 +68,22 @@ export default function App() {
             </Route>
 
             <Route element={<ProtectedRoute />}>
+              {/* Documents to print, without the menus around them. */}
+              <Route element={<RoleRoute item={findItemByPath('/paper-moderation')} />}>
+                <Route path="/paper-moderation/:paperId/print/:versionId" element={<PaperPrintPage />} />
+              </Route>
+              <Route element={<ExamAccessRoute need="canSeeRooms" fallback="/seating" />}>
+                <Route path="/seating/:examId/print" element={<SeatingPrintPage />} />
+              </Route>
+
               <Route element={<DashboardLayout />}>
                 <Route index element={<Navigate to={DASHBOARD_PATH} replace />} />
                 <Route path={DASHBOARD_PATH} element={<DashboardPage />} />
+                <Route path={ACCOUNT_PATH} element={<AccountPage />} />
                 <Route path={NOTIFICATIONS_PATH} element={<NotificationsPage />} />
                 <Route element={<RoleRoute item={findItemByPath('/users')} />}>
                   <Route path="/users" element={<UsersPage />} />
+                  <Route path="/users/import" element={<ImportStudentsPage />} />
                   <Route path="/users/:userId" element={<UserDetailPage />} />
                 </Route>
                 <Route element={<RoleRoute item={findItemByPath('/academics')} />}>
@@ -97,6 +113,9 @@ export default function App() {
                 </Route>
                 <Route element={<RoleRoute item={findItemByPath('/invigilation')} />}>
                   <Route path="/invigilation" element={<InvigilationPage />} />
+                  <Route path="/invigilation/incidents" element={<IncidentsPage />} />
+                  <Route path="/invigilation/incidents/:incidentId" element={<IncidentPage />} />
+                  <Route path="/invigilation/:examId/attendance" element={<AttendancePage />} />
                   <Route element={<ExamAccessRoute need="canManage" fallback="/invigilation" />}>
                     <Route path="/invigilation/:examId" element={<ExamInvigilatorsPage />} />
                   </Route>
@@ -129,11 +148,6 @@ export default function App() {
                   <Route path="/audit-logs" element={<AuditLogsPage />} />
                   <Route path="/audit-logs/:entryId" element={<AuditLogPage />} />
                 </Route>
-                {placeholderItems.map((item) => (
-                  <Route key={item.path} element={<RoleRoute item={item} />}>
-                    <Route path={item.path} element={<PlaceholderPage item={item} />} />
-                  </Route>
-                ))}
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Route>

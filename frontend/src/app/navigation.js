@@ -3,12 +3,12 @@ import {
   BarChart3,
   Bell,
   CalendarDays,
+  CircleUserRound,
   ClipboardCheck,
   GraduationCap,
   LayoutDashboard,
   Library,
   ScrollText,
-  Settings,
   FileCheck2,
   ShieldCheck,
   Users,
@@ -18,6 +18,7 @@ import { getKnownRoles, ROLES } from '../features/auth/roles.js'
 export const LOGIN_PATH = '/login'
 export const DASHBOARD_PATH = '/dashboard'
 export const NOTIFICATIONS_PATH = '/notifications'
+export const ACCOUNT_PATH = '/account'
 
 const { ADMINISTRATOR, EXAM_COORDINATOR, MODERATOR, INSTRUCTOR, INVIGILATOR, STUDENT } = ROLES
 
@@ -27,8 +28,7 @@ const { ADMINISTRATOR, EXAM_COORDINATOR, MODERATOR, INSTRUCTOR, INVIGILATOR, STU
  * `roles` follows the backend's route authorization: a role is listed when the
  * API lets it do its own work in that module, not when it can only look up
  * reference data. This decides what is shown; the API decides what is allowed.
- * `roleText` replaces the label and summary where a role's view is narrower.
- * Items with a `summary` render the placeholder page until their module exists.
+ * `roleText` replaces the label where a role's view is narrower.
  */
 const navigationGroups = [
   {
@@ -138,20 +138,12 @@ const navigationGroups = [
         icon: ScrollText,
         roles: [ADMINISTRATOR],
       },
-      {
-        label: 'Settings',
-        path: '/settings',
-        icon: Settings,
-        summary: 'Institution-wide and system preferences.',
-        roles: [ADMINISTRATOR],
-      },
+      { label: 'My Account', path: ACCOUNT_PATH, icon: CircleUserRound },
     ],
   },
 ]
 
 const navigationItems = navigationGroups.flatMap((group) => group.items)
-
-export const placeholderItems = navigationItems.filter((item) => item.summary)
 
 /** Resolves an item for a user, or null if none of their roles includes it. */
 export function getItemForUser(item, user) {

@@ -23,6 +23,7 @@ const {
   validateListSeatAllocationsQuery,
   validateCreateInvigilatorAssignmentBody,
   validateUpdateInvigilatorAssignmentBody,
+  validateListInvigilatorsQuery,
   validateListMyAssignmentsQuery,
   validateUpsertAttendanceBody,
   validateBulkAttendanceBody,
@@ -74,6 +75,7 @@ const examSessionRouter = express.Router();
 examSessionRouter.use(authenticate, noStore);
 
 // Literal routes before /:id
+examSessionRouter.get('/invigilators', authorize(...OPS_MANAGERS), validateQuery(validateListInvigilatorsQuery), examController.listAvailableInvigilators);
 examSessionRouter.get('/my-assignments', authorize(ROLES.INVIGILATOR), validateQuery(validateListMyAssignmentsQuery), examController.listMyInvigilatorAssignments);
 examSessionRouter.patch(
   '/invigilator-assignments/:assignmentId',

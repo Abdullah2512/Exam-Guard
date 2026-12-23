@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Plus, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FormDialog from '../../components/form/FormDialog.jsx'
@@ -84,10 +84,16 @@ export default function UsersPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-2xl font-semibold tracking-tight">Users</h2>
-        <Button onClick={() => setCreating(true)}>
-          <Plus className="size-4" aria-hidden="true" />
-          Create user
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="secondary" onClick={() => navigate('/users/import')}>
+            <Upload className="size-4" aria-hidden="true" />
+            Import students
+          </Button>
+          <Button onClick={() => setCreating(true)}>
+            <Plus className="size-4" aria-hidden="true" />
+            Create user
+          </Button>
+        </div>
       </div>
       <RecordList
         caption="Users"

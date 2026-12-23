@@ -3,6 +3,12 @@ const AppError = require('../utils/AppError');
 const { ROLES } = require('../config/constants');
 const qbModel = require('../models/questionBankModel');
 const auditLogModel = require('../models/auditLogModel');
+const { getSimilarity } = require('../utils/textSimilarity');
+const { notifyUsers, notifyRole } = require('./notificationEvents');
+
+// At this share of common words, two questions usually ask the same thing.
+const SIMILAR_FROM = 0.6;
+const MAX_SIMILAR = 5;
 
 const hasAnyRole = (user, roles) =>
   Boolean(user && Array.isArray(user.roles) && user.roles.some((r) => roles.includes(r)));
@@ -392,6 +398,39 @@ const updateQuestion = (user, id, { status }, context = {}) =>
     return updated;
   });
 
+const assertUsableOptions = (version) => {
+  if (version.questionType !== 'mcq') return;
+  if (version.options.length < 2 || !version.options.some((option) => option.isCorrect)) {
+    throw new AppError(
+      409,
+      'A multiple choice question needs at least two options and a correct answer',
+      { code: 'INCOMPLETE_OPTIONS' }
+    );
+  }
+};
+
+/** The papers that use any version of a question. */
+const listQuestionUsage = async (user, questionId) => {
+  const question = await qbModel.findQuestionById(questionId);
+  if (!question) throw new AppError(404, 'Question not found', { code: 'QUESTION_NOT_FOUND' });
+  await assertCanReadQuestionCourse(user, question);
+  return qbModel.listQuestionUsage(questionId);
+};
+
+/** Other questions of the same course whose latest version has a similar text. */
+const listSimilarQuestions = async (user, versionId) => {
+  const version = await getQuestionVersionById(user, versionId);
+  const others = await qbModel.listLatestPrompts(version.courseId, version.questionId);
+  return others
+    .map((other) => ({
+      ...other,
+      similarityPercent: Math.round(getSimilarity(version.prompt, other.prompt) * 100),
+    }))
+    .filter(({ similarityPercent }) => similarityPercent >= SIMILAR_FROM * 100)
+    .sort((a, b) => b.similarityPercent - a.similarityPercent)
+    .slice(0, MAX_SIMILAR);
+};
+
 const listQuestionVersions = async (user, questionId) => {
   const question = await qbModel.findQuestionById(questionId);
   if (!question) throw new AppError(404, 'Question not found', { code: 'QUESTION_NOT_FOUND' });
@@ -532,6 +571,8 @@ const transitionQuestionVersionStatus = (user, versionId, targetStatus, context 
       await assertCanEditQuestion(user, question, client);
     }
 
+    if (targetStatus === 'submitted' || targetStatus === 'approved') assertUsableOptions(version);
+
     await qbModel.updateQuestionVersion(versionId, { status: targetStatus }, client);
     await auditLogModel.createAuditLog(
       {
@@ -545,6 +586,20 @@ const transitionQuestionVersionStatus = (user, versionId, targetStatus, context 
       },
       client
     );
+    if (['approved', 'revision_required', 'rejected'].includes(targetStatus)) {
+      await notifyUsers(
+        {
+          actorUserId: user.id,
+          recipientUserIds: [version.createdBy],
+          notificationType: 'moderation',
+          title: `Question ${targetStatus === 'revision_required' ? 'returned for revision' : targetStatus}`,
+          message: `A moderator has reviewed version ${version.versionNumber} of your ${question.courseCode} question.`,
+          referenceType: 'question',
+          referenceId: version.questionId,
+        },
+        client
+      );
+    }
     return qbModel.findQuestionVersionById(versionId, client);
   });
 
@@ -850,6 +905,95 @@ const deletePaperVersion = (user, versionId, context = {}) =>
   );
 
 // Paper Questions
+/**
+ * A paper version with everything needed to print it. Only those who may open
+ * the questions themselves get the answers.
+ */
+const getPrintablePaper = async (user, versionId, context = {}) => {
+  const version = await qbModel.findPaperVersionById(versionId);
+  if (!version) throw new AppError(404, 'Paper version not found', { code: 'PAPER_VERSION_NOT_FOUND' });
+  await assertCanReadPaperVersion(user, version);
+
+  const includesAnswers = isAdmin(user) || isModerator(user) || isInstructor(user);
+  const questions = await qbModel.listPrintableQuestions(versionId);
+  await auditLogModel.createAuditLog({
+    actorUserId: user.id,
+    action: 'paper.version_opened_for_print',
+    entityType: 'paper_version',
+    entityId: versionId,
+    ipAddress: context.ipAddress,
+    userAgent: context.userAgent,
+    metadata: { versionNumber: version.versionNumber, includesAnswers },
+  });
+  return {
+    ...version,
+    includesAnswers,
+    questions: includesAnswers
+      ? questions
+      : questions.map(({ answerKey, markingGuidance, options, ...question }) => ({
+          ...question,
+          options: options.map(({ isCorrect, ...option }) => option),
+        })),
+  };
+};
+
+/**
+ * Adds random approved questions, one group per rule. Each question is used
+ * once, and if any rule cannot be met nothing is added.
+ */
+const addRandomQuestions = (user, versionId, rules, context = {}) =>
+  withTransaction(async (client) => {
+    const version = await qbModel.findPaperVersionById(versionId, client);
+    if (!version) throw new AppError(404, 'Paper version not found', { code: 'PAPER_VERSION_NOT_FOUND' });
+    await assertCanAuthorCourse(user, version.courseId, client);
+
+    const existing = await qbModel.listPaperQuestions(versionId, client);
+    const usedQuestionIds = existing.map((question) => question.questionId);
+    let displayOrder = Math.max(0, ...existing.map((question) => question.displayOrder));
+
+    for (const [index, rule] of rules.entries()) {
+      const picked = await qbModel.pickRandomApprovedVersions(
+        { ...rule, courseId: version.courseId, usedQuestionIds },
+        client
+      );
+      if (picked.length < rule.count) {
+        throw new AppError(
+          409,
+          `Rule ${index + 1} asks for ${rule.count} questions, but only ${picked.length} unused approved questions match it. Nothing was added`,
+          { code: 'NOT_ENOUGH_QUESTIONS' }
+        );
+      }
+      for (const question of picked) {
+        displayOrder += 1;
+        usedQuestionIds.push(question.questionId);
+        await qbModel.addPaperQuestion(
+          {
+            paperVersionId: versionId,
+            courseId: version.courseId,
+            questionVersionId: question.id,
+            displayOrder,
+            maxMarks: rule.maxMarks ?? question.defaultMarks,
+          },
+          client
+        );
+      }
+    }
+
+    await auditLogModel.createAuditLog(
+      {
+        actorUserId: user.id,
+        action: 'paper.random_questions_added',
+        entityType: 'paper_version',
+        entityId: versionId,
+        ipAddress: context.ipAddress,
+        userAgent: context.userAgent,
+        metadata: { rules, added: usedQuestionIds.length - existing.length },
+      },
+      client
+    );
+    return qbModel.listPaperQuestions(versionId, client);
+  });
+
 const listPaperQuestions = async (user, versionId) => {
   const version = await qbModel.findPaperVersionById(versionId);
   if (!version) throw new AppError(404, 'Paper version not found', { code: 'PAPER_VERSION_NOT_FOUND' });
@@ -982,6 +1126,18 @@ const submitPaperVersion = (user, versionId, reason = null, context = {}) =>
       },
       client
     );
+    await notifyRole(
+      {
+        actorUserId: user.id,
+        roleKey: ROLES.MODERATOR,
+        notificationType: 'moderation',
+        title: 'Paper submitted for moderation',
+        message: `${version.paperTitle}, version ${version.versionNumber}, is waiting for a moderator.`,
+        referenceType: 'paper',
+        referenceId: version.paperId,
+      },
+      client
+    );
     return qbModel.findPaperVersionById(versionId, client);
   });
 
@@ -1071,6 +1227,18 @@ const submitModerationReview = (user, versionId, { decision, comments }, context
       client
     );
 
+    await notifyUsers(
+      {
+        actorUserId: user.id,
+        recipientUserIds: [version.createdBy],
+        notificationType: 'moderation',
+        title: `Paper ${decision === 'revision_required' ? 'returned for revision' : decision}`,
+        message: `A moderator has reviewed ${version.paperTitle}, version ${version.versionNumber}.`,
+        referenceType: 'paper',
+        referenceId: version.paperId,
+      },
+      client
+    );
     const updated = await qbModel.findPaperVersionById(versionId, client);
     return { paperVersion: updated, review };
   });
@@ -1146,6 +1314,8 @@ module.exports = {
   createQuestion,
   updateQuestion,
   listQuestionVersions,
+  listQuestionUsage,
+  listSimilarQuestions,
   createQuestionVersion,
   getQuestionVersionById,
   updateQuestionVersion,
@@ -1167,6 +1337,8 @@ module.exports = {
   getPaperVersionById,
   deletePaperVersion,
   listPaperQuestions,
+  getPrintablePaper,
+  addRandomQuestions,
   addPaperQuestion,
   updatePaperQuestion,
   removePaperQuestion,

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import RecordName from '../../components/records/RecordName.jsx'
 import Button from '../../components/ui/Button.jsx'
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx'
@@ -7,6 +8,7 @@ import LoadState from '../../components/ui/LoadState.jsx'
 import Panel from '../../components/ui/Panel.jsx'
 import RecordStatus from '../../components/ui/RecordStatus.jsx'
 import { useToast } from '../../components/ui/toastContext.js'
+import { getAttendancePath } from '../../features/attendance/attendanceRules.js'
 import { getExamPath } from '../../features/exams/examRules.js'
 import { formatTimeRange } from '../../features/exams/examTime.js'
 import { canConfirm, isUpcoming } from '../../features/invigilation/dutyRules.js'
@@ -30,6 +32,15 @@ function getColumns(onConfirm) {
         >
           Confirm duty
         </Button>
+      )}
+      {isUpcoming(duty) && (
+        <Link
+          to={getAttendancePath(duty.examSessionId)}
+          aria-label={`Mark attendance for ${duty.sessionTitle}`}
+          className="font-medium text-teal hover:underline"
+        >
+          Mark attendance
+        </Link>
       )}
     </div>
   )

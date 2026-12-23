@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button.jsx'
 import LoadState from '../../components/ui/LoadState.jsx'
 import Panel from '../../components/ui/Panel.jsx'
 import { useToast } from '../../components/ui/toastContext.js'
+import { getAttendancePath } from '../../features/attendance/attendanceRules.js'
 import { useAuth } from '../../features/auth/useAuth.js'
 import {
   getEditFields,
@@ -23,6 +24,7 @@ import {
 } from '../../features/exams/examRules.js'
 import { fetchExam, updateExam } from '../../features/exams/examService.js'
 import { formatDuration, formatTimeRange, toTimeValues } from '../../features/exams/examTime.js'
+import { INCIDENTS_PATH } from '../../features/incidents/incidentRules.js'
 import { getInvigilationPath } from '../../features/invigilation/dutyRules.js'
 import { getPaperPath } from '../../features/papers/paperRules.js'
 import { useApiData } from '../../hooks/useApiData.js'
@@ -133,6 +135,21 @@ export default function ExamPage() {
           invigilators={exam.invigilators}
           managePath={access.canManage ? getInvigilationPath(examId) : undefined}
         />
+      )}
+      {access.canSeeRooms && exam.status !== 'cancelled' && (
+        <Panel title="On the day">
+          <div className="flex flex-wrap gap-x-6 gap-y-3 p-5">
+            <Link to={getAttendancePath(examId)} className="font-medium text-teal hover:underline">
+              Mark attendance
+            </Link>
+            <Link
+              to={`${INCIDENTS_PATH}?examSessionId=${examId}`}
+              className="font-medium text-teal hover:underline"
+            >
+              View and report incidents
+            </Link>
+          </div>
+        </Panel>
       )}
       {exam.history && <ExamHistoryPanel history={exam.history} />}
 

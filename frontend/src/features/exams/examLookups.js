@@ -1,7 +1,9 @@
+import { formatDay } from '../../lib/format.js'
 import apiClient from '../../services/apiClient.js'
 import { fetchRecord } from '../academic/academicService.js'
 import { fetchPapers } from '../papers/paperService.js'
 import { fetchRoom, fetchRooms } from '../rooms/roomService.js'
+import { fetchExams } from './examService.js'
 
 const PAGE_SIZE = 10
 // The database accepts only these versions for an exam.
@@ -10,6 +12,17 @@ const USABLE_STATUSES = ['approved', 'released']
 async function getData(path) {
   const response = await apiClient.get(path)
   return response.data.data
+}
+
+/** The exams the API lists for the user. */
+export const examLookup = {
+  fetchPage: fetchExams,
+  fetchOne: (id) => getData(`/exam-sessions/${id}`),
+  toOption: ({ id, title, courseCode, sectionCode, startsAt }) => ({
+    id,
+    label: title,
+    detail: `${courseCode}, section ${sectionCode}, ${formatDay(startsAt)}`,
+  }),
 }
 
 /**

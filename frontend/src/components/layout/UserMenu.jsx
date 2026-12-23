@@ -1,4 +1,6 @@
-import { ChevronDown, LogOut } from 'lucide-react'
+import { ChevronDown, CircleUserRound, LogOut } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ACCOUNT_PATH } from '../../app/navigation.js'
 import { toDisplayUser } from '../../features/auth/displayUser.js'
 import { useAuth } from '../../features/auth/useAuth.js'
 import Avatar from '../ui/Avatar.jsx'
@@ -34,6 +36,14 @@ export default function UserMenu() {
           <p className="truncate text-xs text-ink-muted">{displayUser.email}</p>
           <p className="mt-1.5 text-xs text-ink-muted">{displayUser.role}</p>
         </div>
+        <Link
+          to={ACCOUNT_PATH}
+          onClick={() => document.getElementById(MENU_ID).hidePopover()}
+          className="flex h-11 items-center gap-3 px-4 font-medium hover:bg-canvas focus-visible:-outline-offset-2"
+        >
+          <CircleUserRound className="size-4 text-ink-muted" aria-hidden="true" />
+          My account
+        </Link>
         <button
           type="button"
           onClick={logout}

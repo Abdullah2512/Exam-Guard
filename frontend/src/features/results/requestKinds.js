@@ -46,6 +46,9 @@ const applyGrace = {
   action: 'apply',
 }
 
+/** Approved grace marks hold back publishing until they are applied or withdrawn. */
+const canApply = ({ status, result }) => status === 'approved' && result.status !== 'published'
+
 /**
  * How each kind of request differs, for the pages they share.
  * getSteps(request, access, user) lists what the API lets this user do now:
@@ -84,11 +87,9 @@ export const graceRequests = {
       : null
   },
   getSteps(request, access, user) {
-    const canApply =
-      access.canModerate && request.status === 'approved' && request.result.status !== 'published'
     const canWithdraw =
       access.canGrade &&
-      isUndecided(request) &&
+      (isUndecided(request) || canApply(request)) &&
       (access.isAdministrator || request.requestedBy === user.id)
     return [
       ...getReviewSteps(
@@ -96,7 +97,7 @@ export const graceRequests = {
         access.canModerate && !graceRequests.getNotice(request, access, user),
         createDecision('Approving does not change the result yet. The marks are applied as a separate step.'),
       ),
-      ...(canApply ? [applyGrace] : []),
+      ...(access.canModerate && canApply(request) ? [applyGrace] : []),
       ...(canWithdraw ? [withdraw] : []),
     ]
   },
@@ -159,26 +160,30 @@ export const recheckingRequests = {
     ['Requested by', studentName],
     ['Request number', requestNumber],
   ],
-  getNotice: (request, { canModerate }, user) =>
-    canModerate &&
-    request.studentUserId === user.id &&
-    (isUndecided(request) || request.status === 'approved')
-      ? 'This is about your own result, so another moderator has to deal with it.'
-      : null,
+  getNotice(request, { canModerate }, user) {
+    if (!canModerate || !(isUndecided(request) || request.status === 'approved')) return null
+    if (request.studentUserId === user.id) {
+      return 'This is about your own result, so another moderator has to deal with it.'
+    }
+    return request.markedByYou
+      ? 'You marked or submitted this result, so another moderator has to recheck it.'
+      : null
+  },
   /** Whether getSteps needs the result's questions with their marks. */
   needsQuestions: canComplete,
   getSteps(request, access, user) {
     const isOwn = request.studentUserId === user.id
+    const canDecide = access.canModerate && !isOwn && !request.markedByYou
     const canWithdraw =
       isUndecided(request) &&
       (access.isAdministrator || (access.isStudent && isOwn))
     return [
       ...getReviewSteps(
         request,
-        access.canModerate && !isOwn,
+        canDecide,
         createDecision('Approving does not change any marks yet. They are changed when you complete the rechecking.'),
       ),
-      ...(canComplete(request, access) && !isOwn ? [createCompletion(request.questions)] : []),
+      ...(canDecide && canComplete(request, access) ? [createCompletion(request.questions)] : []),
       ...(canWithdraw ? [withdraw] : []),
     ]
   },

@@ -5,6 +5,7 @@ import { getExamColumns, getExamFilters, getUpcomingParams } from '../../feature
 import { getExamAccess } from '../../features/exams/examRules.js'
 import { fetchExams } from '../../features/exams/examService.js'
 import { getInvigilationPath } from '../../features/invigilation/dutyRules.js'
+import InvigilationTabs from './InvigilationTabs.jsx'
 import MyDuties from './MyDuties.jsx'
 
 const columns = getExamColumns(getInvigilationPath)
@@ -41,6 +42,7 @@ export default function InvigilationPage() {
 
   return (
     <div className="space-y-10">
+      <InvigilationTabs />
       {access.isInvigilator && <MyDuties />}
       {access.canManage && <ExamDuties filters={getExamFilters(access)} />}
     </div>

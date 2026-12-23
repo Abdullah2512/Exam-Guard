@@ -4,6 +4,7 @@ const { ROLES } = require('../config/constants');
 const { GRADING_POLICY, round2, calculateGrade } = require('../utils/gradingValidators');
 const gradingModel = require('../models/gradingModel');
 const auditLogModel = require('../models/auditLogModel');
+const { notifyUsers } = require('./notificationEvents');
 
 const hasAnyRole = (user, roles) =>
   Boolean(user && Array.isArray(user.roles) && user.roles.some((r) => roles.includes(r)));
@@ -20,6 +21,55 @@ const assertNotOwnResult = (user, studentUserId) => {
     throw new AppError(403, 'You cannot decide on your own result', { code: 'SELF_REVIEW' });
   }
 };
+
+const assertNotMarker = async (user, resultId, client) => {
+  const result = await gradingModel.lockResultById(resultId, client);
+  if (await gradingModel.isResultMarker(result, user.id, client)) {
+    throw new AppError(403, 'You cannot recheck a result that you marked or submitted', {
+      code: 'SELF_REVIEW',
+    });
+  }
+};
+
+/** Published totals are fixed, so grace marks approved earlier must be applied first. */
+const assertNoUnappliedGrace = async (resultIds, client) => {
+  const count = await gradingModel.countUnappliedGrace(resultIds, client);
+  if (count > 0) {
+    throw new AppError(
+      409,
+      `${count} approved grace mark ${count === 1 ? 'request has' : 'requests have'} not been applied yet. A moderator has to apply or an administrator withdraw ${count === 1 ? 'it' : 'them'} before publishing`,
+      { code: 'GRACE_NOT_APPLIED' }
+    );
+  }
+};
+
+const notifyPublished = (user, result, client) =>
+  notifyUsers(
+    {
+      actorUserId: user.id,
+      recipientUserIds: [result.studentUserId],
+      notificationType: 'result_publication',
+      title: 'Result published',
+      message: `Your result for ${result.sessionTitle} is available.`,
+      referenceType: 'result',
+      referenceId: result.id,
+    },
+    client
+  );
+
+const notifyRechecking = (user, requestId, studentUserId, outcome, client) =>
+  notifyUsers(
+    {
+      actorUserId: user.id,
+      recipientUserIds: [studentUserId],
+      notificationType: 'rechecking',
+      title: `Rechecking ${outcome}`,
+      message: `Your rechecking request was ${outcome}. Open it to read the explanation.`,
+      referenceType: 'rechecking_request',
+      referenceId: requestId,
+    },
+    client
+  );
 
 const mapDbError = (err) => {
   if (!err || !err.code) throw err;
@@ -553,6 +603,21 @@ const submitResultModeration = (user, resultId, payload, context = {}) =>
     );
 
     const updated = await gradingModel.findResultById(resultId, client);
+    if (nextStatus === 'revision_required') {
+      const markers = await gradingModel.listResultMarkers(existing, client);
+      await notifyUsers(
+        {
+          actorUserId: user.id,
+          recipientUserIds: markers,
+          notificationType: 'moderation',
+          title: 'Result returned for revision',
+          message: `A result for ${updated.sessionTitle} (${updated.studentNumber}) needs changes.`,
+          referenceType: 'result',
+          referenceId: resultId,
+        },
+        client
+      );
+    }
     return { result: updated, moderation };
   });
 
@@ -567,6 +632,8 @@ const publishResult = (user, resultId, reason = null, context = {}) =>
         { code: 'INVALID_STATUS_TRANSITION' }
       );
     }
+
+    await assertNoUnappliedGrace([resultId], client);
 
     const nowIso = new Date().toISOString();
     await gradingModel.updateResultStatus(
@@ -602,7 +669,9 @@ const publishResult = (user, resultId, reason = null, context = {}) =>
       },
       client
     );
-    return gradingModel.findResultById(resultId, client);
+    const published = await gradingModel.findResultById(resultId, client);
+    await notifyPublished(user, published, client);
+    return published;
   });
 
 const publishSessionResults = (user, sessionId, reason = null, context = {}) =>
@@ -619,6 +688,8 @@ const publishSessionResults = (user, sessionId, reason = null, context = {}) =>
         code: 'NO_APPROVED_RESULTS',
       });
     }
+
+    await assertNoUnappliedGrace(approvedRes.rows.map((row) => row.id), client);
 
     const nowIso = new Date().toISOString();
     const published = [];
@@ -644,7 +715,9 @@ const publishSessionResults = (user, sessionId, reason = null, context = {}) =>
         },
         client
       );
-      published.push(await gradingModel.findResultById(row.id, client));
+      const result = await gradingModel.findResultById(row.id, client);
+      await notifyPublished(user, result, client);
+      published.push(result);
     }
 
     await auditLogModel.createAuditLog(
@@ -822,6 +895,18 @@ const decideGraceRequest = (user, requestId, { decision, resolution }, context =
       },
       client
     );
+    await notifyUsers(
+      {
+        actorUserId: user.id,
+        recipientUserIds: [existing.requested_by],
+        notificationType: 'moderation',
+        title: `Grace marks ${decision}`,
+        message: `Your grace mark request was ${decision}.`,
+        referenceType: 'grace_mark_request',
+        referenceId: requestId,
+      },
+      client
+    );
     return gradingModel.findGraceRequestById(requestId, client);
   });
 
@@ -926,7 +1011,8 @@ const withdrawGraceRequest = (user, requestId, reason = null) =>
     if (!isAdmin(user) && existing.requested_by !== user.id) {
       throw new AppError(403, 'You may only withdraw your own grace mark request', { code: 'FORBIDDEN' });
     }
-    if (!['requested', 'under_review'].includes(existing.status)) {
+    // An approved request that cannot be applied would otherwise block publishing for good.
+    if (!['requested', 'under_review', 'approved'].includes(existing.status)) {
       throw new AppError(409, `Grace mark request cannot be withdrawn from status "${existing.status}"`, {
         code: 'INVALID_STATUS_TRANSITION',
       });
@@ -966,7 +1052,14 @@ const listRecheckingRequests = (user, query) => {
 const getRecheckingRequestById = async (user, id) => {
   const reqObj = await gradingModel.findRecheckingRequestById(id);
   if (!reqObj) throw new AppError(404, 'Rechecking request not found', { code: 'RECHECKING_NOT_FOUND' });
-  if (isAdmin(user) || isModerator(user) || isCoordinator(user)) return reqObj;
+  if (isAdmin(user) || isModerator(user) || isCoordinator(user)) {
+    const result = await gradingModel.findResultById(reqObj.resultId);
+    const markedByYou = await gradingModel.isResultMarker(
+      { id: result.id, exam_session_id: result.examSessionId, enrollment_id: result.enrollmentId },
+      user.id
+    );
+    return { ...reqObj, markedByYou };
+  }
   if (isStudent(user) && reqObj.studentUserId === user.id) return reqObj;
   if (isInstructor(user)) {
     const result = await gradingModel.findResultById(reqObj.resultId);
@@ -1053,6 +1146,7 @@ const decideRecheckingRequest = (user, requestId, { decision, resolution }, cont
       });
     }
     assertNotOwnResult(user, existing.student_user_id);
+    await assertNotMarker(user, existing.result_id, client);
     await gradingModel.updateRecheckingRequest(
       requestId,
       {
@@ -1085,6 +1179,7 @@ const decideRecheckingRequest = (user, requestId, { decision, resolution }, cont
       },
       client
     );
+    await notifyRechecking(user, requestId, existing.student_user_id, decision, client);
     return gradingModel.findRecheckingRequestById(requestId, client);
   });
 
@@ -1098,6 +1193,7 @@ const completeRecheckingRequest = (user, requestId, { resolution, markUpdates = 
       });
     }
     assertNotOwnResult(user, existing.student_user_id);
+    await assertNotMarker(user, existing.result_id, client);
 
     const result = await gradingModel.lockResultById(existing.result_id, client);
     const paperMax = await gradingModel.getPaperMaxMarks(result.paper_version_id, client);
@@ -1185,6 +1281,8 @@ const completeRecheckingRequest = (user, requestId, { resolution, markUpdates = 
       client
     );
 
+    await notifyRechecking(user, requestId, existing.student_user_id, 'completed', client);
+
     return {
       recheckingRequest: await gradingModel.findRecheckingRequestById(requestId, client),
       result: await gradingModel.findResultById(result.id, client),
@@ -1231,7 +1329,7 @@ const getSessionStatistics = async (user, sessionId) => {
   if (!session) throw new AppError(404, 'Exam session not found', { code: 'SESSION_NOT_FOUND' });
   await assertCanReadSessionMarks(user, session);
 
-  const { results, questionStats, cloStats } = await gradingModel.getSessionStatisticsRows(sessionId);
+  const { results, questionStats, cloStats, topicStats } = await gradingModel.getSessionStatisticsRows(sessionId);
   const paperMax = session.paper_max_marks;
   const totals = results.map((r) => Number(r.total_marks)).sort((a, b) => a - b);
   const count = totals.length;
@@ -1292,6 +1390,16 @@ const getSessionStatistics = async (user, sessionId) => {
         description: c.description,
         gradedResponses: c.graded_responses,
         attainmentPercent: possible > 0 ? round2((awarded / possible) * 100) : 0,
+      };
+    }),
+    topicAttainment: topicStats.map((t) => {
+      const possible = Number(t.total_possible);
+      return {
+        topicId: t.topic_id,
+        name: t.name,
+        gradedResponses: t.graded_responses,
+        attainmentPercent:
+          possible > 0 ? round2((Number(t.total_awarded) / possible) * 100) : 0,
       };
     }),
   };

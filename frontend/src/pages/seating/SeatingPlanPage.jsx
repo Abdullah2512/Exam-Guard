@@ -19,6 +19,7 @@ import {
   createSeatLookup,
   describeAllocations,
   getSeat,
+  getSeatingPrintPath,
   getStudentName,
   getUnseated,
   planAllocations,
@@ -106,6 +107,11 @@ export default function SeatingPlanPage() {
       >
         {canAllocate && unseated.length > 0 && (
           <Button onClick={() => setDialog({ type: 'all' })}>Allocate seats</Button>
+        )}
+        {allocations.length > 0 && (
+          <Button variant="secondary" onClick={() => navigate(getSeatingPrintPath(examId))}>
+            Print plan or attendance sheet
+          </Button>
         )}
       </DetailHeader>
 

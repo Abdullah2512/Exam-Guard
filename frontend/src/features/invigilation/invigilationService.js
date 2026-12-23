@@ -8,6 +8,12 @@ async function getData(path) {
   return response.data.data
 }
 
+/** Everyone who can be given a duty. */
+export async function fetchInvigilators(params) {
+  const response = await apiClient.get(`${BASE}/invigilators`, { params })
+  return { items: response.data.data, meta: response.data.meta }
+}
+
 export const fetchExamInvigilators = (examId) => getData(`${BASE}/${examId}/invigilators`)
 
 export async function fetchExamDuties(examId) {

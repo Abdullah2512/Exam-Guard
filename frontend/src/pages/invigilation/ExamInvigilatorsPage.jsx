@@ -11,12 +11,11 @@ import LoadState from '../../components/ui/LoadState.jsx'
 import Panel from '../../components/ui/Panel.jsx'
 import RecordStatus from '../../components/ui/RecordStatus.jsx'
 import { useToast } from '../../components/ui/toastContext.js'
-import { useAuth } from '../../features/auth/useAuth.js'
 import { getExamPath, isOpen } from '../../features/exams/examRules.js'
 import { formatTimeRange } from '../../features/exams/examTime.js'
 import {
+  assignFields,
   DUTY_STATUSES,
-  getAssignFields,
   INVIGILATION_PATH,
   statusFields,
 } from '../../features/invigilation/dutyRules.js'
@@ -46,10 +45,9 @@ const [personColumn, statusColumn] = foldLastColumn(
 
 export default function ExamInvigilatorsPage() {
   const { examId } = useParams()
-  const { user } = useAuth()
   const navigate = useNavigate()
   const showToast = useToast()
-  const [dialog, setDialog] = useState(null) // { room, fields } to assign, or { duty }
+  const [dialog, setDialog] = useState(null) // { room } to assign, or { duty }
 
   const fetchThis = useCallback(() => fetchExamDuties(examId), [examId])
   const { data: exam, error, isLoading, reload } = useApiData(fetchThis)
@@ -137,7 +135,7 @@ export default function ExamInvigilatorsPage() {
               <Button
                 variant="secondary"
                 aria-label={`Assign invigilator to room ${room.roomCode}`}
-                onClick={() => setDialog({ room, fields: getAssignFields(user) })}
+                onClick={() => setDialog({ room })}
               >
                 <Plus className="size-4" aria-hidden="true" />
                 Assign invigilator
@@ -150,7 +148,7 @@ export default function ExamInvigilatorsPage() {
       {dialog?.room && (
         <FormDialog
           title={`Assign invigilator to room ${dialog.room.roomCode}`}
-          fields={dialog.fields}
+          fields={assignFields}
           submitLabel="Assign invigilator"
           duplicateText="This person already has a duty in this room. If it was cancelled, change its status instead."
           onSubmit={async ({ invigilatorUserId }) => {

@@ -23,10 +23,13 @@ import { createApprovedQuestionLookup } from './approvedQuestions.js'
 import { validateSelectedQuestions } from './paperFields.js'
 import {
   addPaperQuestions,
+  addRandomQuestions,
   removePaperQuestion,
   swapPaperQuestions,
   updateMarks,
 } from './paperService.js'
+import RandomRulesField from './RandomRulesField.jsx'
+import { createRule, toRuleBody, validateRules } from './randomRules.js'
 import SelectedQuestionsField from './SelectedQuestionsField.jsx'
 
 const marksFields = [
@@ -99,7 +102,7 @@ export default function PaperQuestions({ version, canEdit, canSeeAnswers, onChan
   const { questions, totalMarks } = version
   const showToast = useToast()
   const [showAnswers, setShowAnswers] = useState(false)
-  // { type: 'add' | 'marks' | 'remove', question?, number? }
+  // { type: 'add' | 'random' | 'marks' | 'remove', question?, number? }
   const [dialog, setDialog] = useState(null)
   const [isMoving, setIsMoving] = useState(false)
   const [moveError, setMoveError] = useState(null)
@@ -125,6 +128,21 @@ export default function PaperQuestions({ version, canEdit, canSeeAnswers, onChan
       },
     ],
     [version.courseId, questions],
+  )
+
+  const randomFields = useMemo(
+    () => [
+      {
+        name: 'rules',
+        label: 'Rules',
+        control: RandomRulesField,
+        emptyValue: [],
+        required: true,
+        validate: validateRules,
+        inputProps: { topicParams: { courseId: version.courseId } },
+      },
+    ],
+    [version.courseId],
   )
 
   const closeDialog = () => setDialog(null)
@@ -227,6 +245,11 @@ export default function PaperQuestions({ version, canEdit, canSeeAnswers, onChan
               Add questions
             </Button>
           )}
+          {canEdit && (
+            <Button variant="secondary" onClick={() => setDialog({ type: 'random' })}>
+              Add random questions
+            </Button>
+          )}
           {canSeeAnswers && questions.length > 0 && (
             <Button
               variant="secondary"
@@ -253,6 +276,20 @@ export default function PaperQuestions({ version, canEdit, canSeeAnswers, onChan
             // A failed attempt may still have added some of them.
             onChange()
           }}
+        />
+      )}
+      {dialog?.type === 'random' && (
+        <FormDialog
+          title="Add random questions"
+          description="Each rule picks approved questions of this course that are not in the paper yet. Nothing is added unless every rule can be met."
+          fields={randomFields}
+          initialValues={{ rules: [createRule()] }}
+          submitLabel="Add to paper"
+          onSubmit={async ({ rules }) => {
+            await addRandomQuestions(version.id, rules.map(toRuleBody))
+            finish('Random questions added')
+          }}
+          onClose={closeDialog}
         />
       )}
       {dialog?.type === 'marks' && (

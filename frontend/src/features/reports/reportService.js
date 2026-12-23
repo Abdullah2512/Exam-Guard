@@ -1,9 +1,9 @@
+import { downloadCsv } from '../../lib/csv.js'
 import { endOfDay, startOfDay } from '../../lib/dayRange.js'
-import { formatDay } from '../../lib/format.js'
 import apiClient from '../../services/apiClient.js'
 import { fetchAllPages } from '../../services/fetchAllPages.js'
+import { examLookup } from '../exams/examLookups.js'
 import { getExamAccess } from '../exams/examRules.js'
-import { fetchExams } from '../exams/examService.js'
 import { getResultAccess } from '../results/resultRules.js'
 import { fetchPolicy, fetchResults } from '../results/resultService.js'
 
@@ -25,13 +25,7 @@ export async function downloadReport({ endpoint, fileName }, filters) {
     params: { ...getParams(filters), format: 'csv' },
     responseType: 'text',
   })
-  // The byte order mark makes Excel read the file as UTF-8.
-  const url = URL.createObjectURL(new Blob(['\ufeff', data], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  downloadCsv(data, fileName)
 }
 
 /** An exam's statistics with its `grades` in the policy's order, best first. */
@@ -50,19 +44,6 @@ export async function fetchExamStatistics(examId) {
       value: statistics.gradeDistribution[grade] ?? 0,
     })),
   }
-}
-
-const examLookup = {
-  fetchPage: fetchExams,
-  async fetchOne(id) {
-    const response = await apiClient.get(`/exam-sessions/${id}`)
-    return response.data.data
-  },
-  toOption: ({ id, title, courseCode, sectionCode, startsAt }) => ({
-    id,
-    label: title,
-    detail: `${courseCode}, section ${sectionCode}, ${formatDay(startsAt)}`,
-  }),
 }
 
 /** Exams that have results, for roles whose own exam list would leave some out. */

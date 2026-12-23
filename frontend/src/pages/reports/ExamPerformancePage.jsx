@@ -12,7 +12,7 @@ import { formatCode } from '../../lib/format.js'
 import ReportsTabs from './ReportsTabs.jsx'
 
 function ExamCharts({ statistics }) {
-  const { summary, grades, questionAnalysis, cloAttainment } = statistics
+  const { summary, grades, questionAnalysis, cloAttainment, topicAttainment } = statistics
 
   return (
     <>
@@ -43,6 +43,18 @@ function ExamCharts({ statistics }) {
                 detail: `${formatCode(question.difficulty)}, average ${question.averageMarks} of ${question.maxMarks}, ${question.gradedCount} marked`,
                 value: question.averagePercent,
               }))}
+          />
+          <ChartPanel
+            title="Topics"
+            description="Marks earned as a percentage of those available"
+            max={100}
+            unit="%"
+            emptyText="None of this exam’s marked questions are linked to a topic."
+            items={topicAttainment.map((topic) => ({
+              label: topic.name,
+              detail: `${topic.gradedResponses} marked answers`,
+              value: topic.attainmentPercent,
+            }))}
           />
           <ChartPanel
             title="Learning outcomes"

@@ -11,6 +11,7 @@ const tones = {
   published: 'success',
   applied: 'success',
   completed: 'success',
+  resolved: 'success',
   planned: 'info',
   scheduled: 'info',
   submitted: 'info',
@@ -26,12 +27,12 @@ const tones = {
   rejected: 'danger',
 }
 
-/** Badge for the status values of accounts, academic records, questions, papers, exams and results. */
-export default function RecordStatus({ status }) {
+/** Badge for the API's status values. `tone` replaces the one that usually fits the status. */
+export default function RecordStatus({ status, tone = tones[status] ?? 'neutral' }) {
   const label = status.replaceAll('_', ' ')
 
   return (
-    <StatusBadge tone={tones[status] ?? 'neutral'}>
+    <StatusBadge tone={tone}>
       {label.charAt(0).toUpperCase() + label.slice(1)}
     </StatusBadge>
   )

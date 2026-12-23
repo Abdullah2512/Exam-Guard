@@ -61,6 +61,9 @@ export async function fetchQuestion(id, versionNumber) {
   return { ...question, version: chosen ? await fetchQuestionVersion(chosen.id) : null }
 }
 
+export const fetchQuestionUsage = (id) => getData(`questions/${id}/usage`)
+export const fetchSimilarQuestions = (versionId) => getData(`${versionPath(versionId)}/similar`)
+
 /** Whether the user is assigned to an offering of the course, which lets them author for it. */
 export async function fetchTeachesCourse(courseId, userId) {
   const offerings = await fetchRecords('course-offerings', { courseId, limit: 100 })

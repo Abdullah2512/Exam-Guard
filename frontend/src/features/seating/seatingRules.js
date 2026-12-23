@@ -2,6 +2,8 @@ import { SEATING_PATH } from '../rooms/roomRules.js'
 
 export const getSeatingPath = (examId) => `${SEATING_PATH}/${examId}`
 
+export const getSeatingPrintPath = (examId) => `${getSeatingPath(examId)}/print`
+
 const MAX_ALLOCATIONS = 500 // The most the API accepts in one request.
 
 export const getStudentName = ({ givenName, familyName }) => `${givenName} ${familyName}`

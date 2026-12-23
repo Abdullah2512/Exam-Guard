@@ -395,6 +395,24 @@ const isResultMarker = async (result, userId, client = pool) => {
 };
 
 /** Grace marks already applied to a result, which are not part of its question marks. */
+const listResultMarkers = async (result, client = pool) => {
+  const res = await client.query(
+    `SELECT DISTINCT entered_by AS user_id FROM question_marks
+      WHERE exam_session_id = $1 AND enrollment_id = $2`,
+    [result.exam_session_id, result.enrollment_id]
+  );
+  return res.rows.map((row) => row.user_id);
+};
+
+const countUnappliedGrace = async (resultIds, client = pool) => {
+  const res = await client.query(
+    `SELECT COUNT(*)::int AS total FROM grace_mark_requests
+      WHERE result_id = ANY($1::uuid[]) AND status = 'approved'`,
+    [resultIds]
+  );
+  return res.rows[0].total;
+};
+
 const sumAppliedGraceMarks = async (resultId, client = pool) => {
   const res = await client.query(
     `SELECT COALESCE(SUM(marks_adjustment), 0) AS total
@@ -739,10 +757,28 @@ const getSessionStatisticsRows = async (examSessionId, client = pool) => {
     [examSessionId]
   );
 
+  const topicStatsRes = await client.query(
+    `SELECT t.id AS topic_id,
+            t.name,
+            COUNT(qm.id)::int AS graded_responses,
+            COALESCE(SUM(qm.marks_awarded), 0) AS total_awarded,
+            COALESCE(SUM(pq.max_marks), 0) AS total_possible
+       FROM exam_sessions es
+       JOIN paper_questions pq ON pq.paper_version_id = es.paper_version_id
+       JOIN question_version_topics qvt ON qvt.question_version_id = pq.question_version_id
+       JOIN topics t ON t.id = qvt.topic_id
+       JOIN question_marks qm ON qm.exam_session_id = es.id AND qm.paper_question_id = pq.id
+      WHERE es.id = $1
+      GROUP BY t.id, t.name
+      ORDER BY t.name ASC`,
+    [examSessionId]
+  );
+
   return {
     results: resultsRes.rows,
     questionStats: questionStatsRes.rows,
     cloStats: cloStatsRes.rows,
+    topicStats: topicStatsRes.rows,
   };
 };
 
@@ -764,6 +800,8 @@ module.exports = {
   lockResultById,
   findResultBySessionAndEnrollment,
   isResultMarker,
+  listResultMarkers,
+  countUnappliedGrace,
   sumAppliedGraceMarks,
   insertResult,
   updateResultTotals,

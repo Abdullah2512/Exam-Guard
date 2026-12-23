@@ -1,5 +1,6 @@
 import { getRecordPath } from '../features/academic/entities.jsx'
 import { getExamPath } from '../features/exams/examRules.js'
+import { getIncidentPath } from '../features/incidents/incidentRules.js'
 import { getPaperPath } from '../features/papers/paperRules.js'
 import { GRACE_PATH, getResultPath, RECHECKING_PATH } from '../features/results/resultRules.js'
 import { findItemByPath, getItemForUser } from './navigation.js'
@@ -22,6 +23,7 @@ const paths = {
   question: (id) => `/question-bank/questions/${id}`,
   paper: getPaperPath,
   exam_session: getExamPath,
+  incident: getIncidentPath,
   room: (id) => `/seating/rooms/${id}`,
   result: getResultPath,
   grace_mark_request: (id) => `${GRACE_PATH}/${id}`,

@@ -14,13 +14,16 @@ export const ACCOUNT_STATUSES = [
 
 export const ROLE_OPTIONS = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }))
 
-function validateEmail(value) {
+export function validateEmail(value) {
   return EMAIL_PATTERN.test(value.trim())
     ? undefined
     : 'Enter a valid email address, such as name@university.edu.'
 }
 
-function validatePassword(value) {
+export const PASSWORD_HINT =
+  'At least 8 characters with upper and lower case letters, a number and a symbol.'
+
+export function validatePassword(value) {
   if (new TextEncoder().encode(value).length > MAX_PASSWORD_BYTES) return 'Use a shorter password.'
   const isStrong =
     value.length >= 8 &&
@@ -126,7 +129,7 @@ export const createUserFields = [
     type: 'password',
     required: true,
     validate: validatePassword,
-    hint: 'At least 8 characters with upper and lower case letters, a number and a symbol.',
+    hint: PASSWORD_HINT,
     inputProps: { autoComplete: 'new-password' },
   },
   getRolesField(false),

@@ -21,6 +21,7 @@ import { PaperHistoryPanel, ReviewsPanel } from '../../features/papers/PaperReco
 import {
   getNextStep,
   getPaperAccess,
+  getPrintPath,
   isEditable,
   PAPERS_PATH,
 } from '../../features/papers/paperRules.js'
@@ -115,6 +116,11 @@ function Paper({ paperId }) {
       >
         {nextStep && <Button onClick={() => setDialog('step')}>{nextStep.label}</Button>}
         {canReview && <Button onClick={() => setDialog('review')}>Record decision</Button>}
+        {version?.questionCount > 0 && (
+          <Button variant="secondary" onClick={() => navigate(getPrintPath(paperId, version.id))}>
+            Print paper
+          </Button>
+        )}
         {canEdit && (
           <>
             <Button variant="secondary" onClick={() => setDialog('new-version')}>

@@ -1,9 +1,12 @@
 import { useCallback, useMemo, useState } from 'react'
+import FormDialog from '../../components/form/FormDialog.jsx'
 import RecordList from '../../components/records/RecordList.jsx'
 import Alert from '../../components/ui/Alert.jsx'
 import Button from '../../components/ui/Button.jsx'
 import { foldLastColumn } from '../../components/ui/foldLastColumn.jsx'
 import { useToast } from '../../components/ui/toastContext.js'
+import { useAuth } from '../../features/auth/useAuth.js'
+import { getExamAccess } from '../../features/exams/examRules.js'
 import {
   fetchNotifications,
   markAllRead,
@@ -11,6 +14,7 @@ import {
   NOTIFICATION_TYPES,
 } from '../../features/notifications/notificationService.js'
 import NotificationText from '../../features/notifications/NotificationText.jsx'
+import { sendFields, sendToExamGroups } from '../../features/notifications/sendNotification.js'
 import { useUnread } from '../../features/notifications/unreadContext.js'
 import { formatCode } from '../../lib/format.js'
 
@@ -72,7 +76,10 @@ const getColumns = (onMarkRead, isBusy) => {
 }
 
 export default function NotificationsPage() {
+  const { user } = useAuth()
   const showToast = useToast()
+  // While the send form is open, a key that keeps a repeated attempt from sending twice.
+  const [sendKey, setSendKey] = useState(null)
   const { unreadCount, refreshUnread } = useUnread()
   const [isBusy, setIsBusy] = useState(false)
   const [fetchPage, setFetchPage] = useState(createFetcher)
@@ -107,18 +114,26 @@ export default function NotificationsPage() {
             {unreadCount === null ? 'Messages sent to you.' : `Messages sent to you, ${unreadCount} unread.`}
           </p>
         </div>
-        <Button
-          variant="secondary"
-          disabled={isBusy || !unreadCount}
-          onClick={() =>
-            run(async () => {
-              const count = await markAllRead()
-              showToast(`${count} ${count === 1 ? 'notification' : 'notifications'} marked as read`)
-            })
-          }
-        >
-          Mark all as read
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          {/* Those who manage exams are also who the API lets send messages from here. */}
+          {getExamAccess(user).canManage && (
+            <Button onClick={() => setSendKey(`sent:${user.id}:${Date.now()}`)}>
+              Send notification
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            disabled={isBusy || !unreadCount}
+            onClick={() =>
+              run(async () => {
+                const count = await markAllRead()
+                showToast(`${count} ${count === 1 ? 'notification' : 'notifications'} marked as read`)
+              })
+            }
+          >
+            Mark all as read
+          </Button>
+        </div>
       </div>
       {error && <Alert>{error}</Alert>}
       <RecordList
@@ -128,6 +143,23 @@ export default function NotificationsPage() {
         filters={filters}
         emptyText="You have no notifications."
       />
+      {sendKey && (
+        <FormDialog
+          title="Send notification"
+          description="Changes to exams, rooms, seats and results already notify people by themselves."
+          fields={sendFields}
+          initialValues={{ notificationType: 'exam_schedule' }}
+          submitLabel="Send notification"
+          onSubmit={async (values) => {
+            const count = await sendToExamGroups(values, sendKey)
+            setSendKey(null)
+            showToast(`Notification sent to ${count} ${count === 1 ? 'person' : 'people'}`)
+            setFetchPage(createFetcher)
+            refreshUnread()
+          }}
+          onClose={() => setSendKey(null)}
+        />
+      )}
     </div>
   )
 }

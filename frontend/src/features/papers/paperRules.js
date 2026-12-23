@@ -4,6 +4,8 @@ export const PAPERS_PATH = '/paper-moderation'
 
 export const getPaperPath = (id) => `${PAPERS_PATH}/${id}`
 
+export const getPrintPath = (id, versionId) => `${getPaperPath(id)}/print/${versionId}`
+
 // Allowed values from backend/utils/questionBankValidators.js.
 export const PAPER_STATUSES = [
   { value: 'draft', label: 'Draft' },

@@ -22,6 +22,7 @@ import {
   newQuestion,
   toQuestionForm,
 } from '../../features/question-bank/questionFields.js'
+import { SimilarQuestionsPanel, UsagePanel } from '../../features/question-bank/RelatedPanels.jsx'
 import {
   getNextStatuses,
   getQuestionBankAccess,
@@ -132,6 +133,10 @@ function Question({ questionId }) {
         </p>
       )}
 
+      {version && (
+        // The key compares again after the text is edited.
+        <SimilarQuestionsPanel key={`${version.id} ${version.updatedAt}`} versionId={version.id} />
+      )}
       {version ? (
         <VersionPanel version={version} currentUserId={user.id}>
           {(editable || nextStatuses.length > 0) && (
@@ -161,6 +166,7 @@ function Question({ questionId }) {
       )}
 
       {versions.length > 1 && <VersionsPanel versions={versions} shownId={version.id} />}
+      <UsagePanel questionId={questionId} />
 
       {dialog === 'edit' && (
         <FormDialog

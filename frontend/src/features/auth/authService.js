@@ -20,6 +20,11 @@ export async function fetchCurrentUser() {
   return user
 }
 
+export const updateOwnName = (changes) => apiClient.patch('/users/me', changes)
+
+export const changePassword = ({ currentPassword, newPassword }) =>
+  apiClient.patch('/auth/change-password', { currentPassword, newPassword })
+
 /**
  * Records the logout in the audit log. The backend does not revoke the token,
  * so it is passed explicitly: the caller has already discarded its own copy.

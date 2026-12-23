@@ -1,4 +1,4 @@
-import { Bell, Menu, Search } from 'lucide-react'
+import { Bell, Menu } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { NOTIFICATIONS_PATH } from '../../app/navigation.js'
 import { useUnread } from '../../features/notifications/unreadContext.js'
@@ -42,20 +42,6 @@ export default function Topbar({ title, onOpenMenu }) {
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-lg leading-6 font-semibold tracking-tight">{title}</h1>
         <Breadcrumb current={title} />
-      </div>
-
-      {/* Visual only: search is not connected yet. */}
-      <div role="search" className="relative hidden w-56 md:block xl:w-80">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted"
-          aria-hidden="true"
-        />
-        <input
-          type="search"
-          aria-label="Search"
-          placeholder="Search exams, courses"
-          className="h-10 w-full border bg-canvas pr-3 pl-9 placeholder:text-ink-muted focus:border-teal focus:bg-surface focus:outline-none"
-        />
       </div>
 
       <NotificationsLink />
