@@ -37,6 +37,27 @@ describe('ExamGuard Grading & Results Validators', () => {
     assert.ok(validateBulkMarksBody({ marks: [] }).errors.length > 0);
   });
 
+  it('accepts marks with up to two decimal places and refuses more', () => {
+    const markErrors = (marksAwarded) =>
+      validateUpsertMarkBody({ enrollmentId: UUID, paperQuestionId: UUID, marksAwarded }).errors.length;
+    for (const marks of [0, 1.1, 2.2, 4.4, 1.15, 999999.99, '2.2']) {
+      assert.equal(markErrors(marks), 0, `${marks} should be accepted`);
+    }
+    for (const marks of [1.111, 0.001, 2.555]) {
+      assert.ok(markErrors(marks) > 0, `${marks} should be refused`);
+    }
+
+    const adjustmentErrors = (marksAdjustment) =>
+      validateResultModerationBody({
+        decision: 'approved',
+        adjustmentType: 'correction',
+        marksAdjustment,
+        comments: 'Recounted',
+      }).errors.length;
+    assert.equal(adjustmentErrors(-1.1), 0);
+    assert.ok(adjustmentErrors(-1.111) > 0);
+  });
+
   it('validates moderation reviews, grace marks, and rechecking payloads', () => {
     assert.equal(validateResultModerationBody({ decision: 'approved' }).errors.length, 0);
     assert.ok(

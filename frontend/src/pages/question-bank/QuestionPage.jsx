@@ -95,9 +95,13 @@ function Question({ questionId }) {
   const { version, versions } = question
   const isArchived = question.status === 'archived'
   const isOnlyVersion = versions.length === 1
-  const nextStatuses = version
+  const allowedStatuses = version
     ? getNextStatuses(version.status, getQuestionBankAccess(user).roles, canEdit)
     : []
+  // The API refuses an approval by the version's own author.
+  const isOwn = version?.createdBy === user.id
+  const nextStatuses = allowedStatuses.filter((status) => !(isOwn && status === 'approved'))
+  const needsOtherReviewer = nextStatuses.length < allowedStatuses.length
   const editable = Boolean(version) && canEdit && isEditable(version)
   const statusAction = statusActions[dialog]
 
@@ -121,6 +125,12 @@ function Question({ questionId }) {
           </>
         )}
       </DetailHeader>
+
+      {needsOtherReviewer && (
+        <p className="border bg-surface p-5 text-ink-muted">
+          You wrote this version, so someone else has to approve it.
+        </p>
+      )}
 
       {version ? (
         <VersionPanel version={version} currentUserId={user.id}>

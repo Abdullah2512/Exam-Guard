@@ -524,6 +524,10 @@ const transitionQuestionVersionStatus = (user, versionId, targetStatus, context 
       );
     }
 
+    if (targetStatus === 'approved' && version.createdBy === user.id) {
+      throw new AppError(403, 'You cannot approve your own question', { code: 'SELF_REVIEW' });
+    }
+
     if (!isAdmin(user) && !isModerator(user)) {
       await assertCanEditQuestion(user, question, client);
     }
@@ -1022,6 +1026,9 @@ const submitModerationReview = (user, versionId, { decision, comments }, context
   withTransaction(async (client) => {
     const version = await qbModel.findPaperVersionById(versionId, client);
     if (!version) throw new AppError(404, 'Paper version not found', { code: 'PAPER_VERSION_NOT_FOUND' });
+    if (version.createdBy === user.id) {
+      throw new AppError(403, 'You cannot review your own paper', { code: 'SELF_REVIEW' });
+    }
     if (version.status !== 'under_moderation') {
       throw new AppError(
         409,

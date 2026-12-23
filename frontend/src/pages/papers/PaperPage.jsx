@@ -89,8 +89,13 @@ function Paper({ paperId }) {
   const { paper, canEdit } = data
   const { version, versions } = paper
   const access = getPaperAccess(user)
-  const nextStep = version && getNextStep(version, access, canEdit)
-  const canReview = access.canModerate && version?.status === 'under_moderation'
+  // The API refuses a decision by the version's own author.
+  const isOwn = version?.createdBy === user.id
+  const canModerate = access.canModerate && !isOwn
+  const nextStep = version && getNextStep(version, { ...access, canModerate }, canEdit)
+  const canReview = canModerate && version?.status === 'under_moderation'
+  const needsOtherReviewer =
+    access.canModerate && isOwn && ['submitted', 'under_moderation'].includes(version.status)
 
   async function handleCreateVersion({ source }) {
     const failed = await createPaperVersion(paperId, source === 'copy' ? version.questions : [])
@@ -131,6 +136,12 @@ function Paper({ paperId }) {
             </span>
           ))}
         </Alert>
+      )}
+
+      {needsOtherReviewer && (
+        <p className="border bg-surface p-5 text-ink-muted">
+          You created this version, so someone else has to moderate it.
+        </p>
       )}
 
       {version ? (
