@@ -557,6 +557,33 @@ describe('ExamGuard Exam Operations (Live Neon DB)', () => {
     assert.ok(hist.body.data.some((h) => h.eventType === 'created'));
     assert.ok(hist.body.data.some((h) => h.eventType === 'room_changed'));
 
+    // Those concerned were told without anyone sending a message
+    const notes = await api('GET', '/api/v1/notifications', { token: invig1Token });
+    assert.ok(notes.body.data.some((n) => n.notificationType === 'assignment' && n.referenceId === session1Id));
+
+    // Coordinators can look up invigilators; others cannot
+    const people = await api('GET', '/api/v1/exam-sessions/invigilators', { token: coordToken });
+    assert.equal(people.status, 200);
+    assert.deepEqual(Object.keys(people.body.data[0]).sort(), ['email', 'familyName', 'givenName', 'id']);
+    assert.equal((await api('GET', '/api/v1/exam-sessions/invigilators', { token: invig1Token })).status, 403);
+
+    // A cancelled duty cannot be confirmed by the invigilator
+    const [duty] = (await api('GET', `/api/v1/exam-sessions/${session1Id}/invigilators`, { token: coordToken })).body.data;
+    const dutyPath = `/api/v1/exam-sessions/invigilator-assignments/${duty.id}`;
+    await api('PATCH', dutyPath, { token: coordToken, body: { assignmentStatus: 'cancelled' } });
+    assert.equal((await api('PATCH', dutyPath, { token: invig1Token, body: { assignmentStatus: 'confirmed' } })).status, 409);
+    await api('PATCH', dutyPath, { token: coordToken, body: { assignmentStatus: 'assigned' } });
+
+    // A finished exam keeps its details, rooms and seats
+    assert.equal((await api('PATCH', `/api/v1/exam-sessions/${session1Id}`, { token: coordToken, body: { status: 'completed' } })).status, 200);
+    assert.equal((await api('PATCH', `/api/v1/exam-sessions/${session1Id}`, { token: coordToken, body: { title: 'Changed' } })).status, 409);
+    assert.equal((await api('DELETE', `/api/v1/exam-sessions/${session1Id}/rooms/${room1Id}`, { token: coordToken })).status, 409);
+    const seats = await api('GET', `/api/v1/exam-sessions/${session1Id}/seat-allocations`, { token: coordToken });
+    assert.equal(
+      (await api('DELETE', `/api/v1/exam-sessions/${session1Id}/seat-allocations/${seats.body.data[0].id}`, { token: coordToken })).status,
+      409
+    );
+
     // Instructor assigned to off1 can read session1
     assert.equal(
       (await api('GET', `/api/v1/exam-sessions/${session1Id}`, { token: instructorToken })).status,

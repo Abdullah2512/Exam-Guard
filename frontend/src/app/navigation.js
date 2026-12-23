@@ -1,0 +1,172 @@
+import {
+  Armchair,
+  BarChart3,
+  Bell,
+  CalendarDays,
+  CircleUserRound,
+  ClipboardCheck,
+  GraduationCap,
+  LayoutDashboard,
+  Library,
+  ScrollText,
+  FileCheck2,
+  ShieldCheck,
+  Users,
+} from 'lucide-react'
+import { getKnownRoles, ROLES } from '../features/auth/roles.js'
+
+export const LOGIN_PATH = '/login'
+export const DASHBOARD_PATH = '/dashboard'
+export const NOTIFICATIONS_PATH = '/notifications'
+export const ACCOUNT_PATH = '/account'
+
+const { ADMINISTRATOR, EXAM_COORDINATOR, MODERATOR, INSTRUCTOR, INVIGILATOR, STUDENT } = ROLES
+
+/**
+ * Single source for the sidebar, routes, page titles and breadcrumbs.
+ *
+ * `roles` follows the backend's route authorization: a role is listed when the
+ * API lets it do its own work in that module, not when it can only look up
+ * reference data. This decides what is shown; the API decides what is allowed.
+ * `roleText` replaces the label where a role's view is narrower.
+ */
+const navigationGroups = [
+  {
+    items: [
+      { label: 'Dashboard', path: DASHBOARD_PATH, icon: LayoutDashboard },
+      { label: 'Notifications', path: NOTIFICATIONS_PATH, icon: Bell },
+    ],
+  },
+  {
+    label: 'Academics',
+    items: [
+      {
+        label: 'User Management',
+        path: '/users',
+        icon: Users,
+        roles: [ADMINISTRATOR],
+      },
+      {
+        label: 'Academic Management',
+        path: '/academics',
+        icon: GraduationCap,
+        roles: [ADMINISTRATOR, INSTRUCTOR, STUDENT],
+        roleText: {
+          [INSTRUCTOR]: { label: 'My Courses' },
+          [STUDENT]: { label: 'My Courses' },
+        },
+      },
+    ],
+  },
+  {
+    label: 'Examinations',
+    items: [
+      {
+        label: 'Question Bank',
+        path: '/question-bank',
+        icon: Library,
+        roles: [ADMINISTRATOR, MODERATOR, INSTRUCTOR],
+      },
+      {
+        label: 'Paper Moderation',
+        path: '/paper-moderation',
+        icon: FileCheck2,
+        roles: [ADMINISTRATOR, EXAM_COORDINATOR, MODERATOR, INSTRUCTOR],
+        roleText: {
+          [EXAM_COORDINATOR]: { label: 'Exam Papers' },
+          [INSTRUCTOR]: { label: 'Exam Papers' },
+        },
+      },
+      {
+        label: 'Exam Scheduling',
+        path: '/exam-scheduling',
+        icon: CalendarDays,
+        roles: [ADMINISTRATOR, EXAM_COORDINATOR, INSTRUCTOR, INVIGILATOR, STUDENT],
+        roleText: {
+          [INSTRUCTOR]: { label: 'Exam Schedule' },
+          [INVIGILATOR]: { label: 'Exam Schedule' },
+          [STUDENT]: { label: 'My Exams' },
+        },
+      },
+      {
+        label: 'Seating Management',
+        path: '/seating',
+        icon: Armchair,
+        roles: [ADMINISTRATOR, EXAM_COORDINATOR, INVIGILATOR, STUDENT],
+        roleText: {
+          [INVIGILATOR]: { label: 'Seating Plans' },
+          [STUDENT]: { label: 'My Seats' },
+        },
+      },
+      {
+        label: 'Invigilation',
+        path: '/invigilation',
+        icon: ShieldCheck,
+        roles: [ADMINISTRATOR, EXAM_COORDINATOR, INVIGILATOR],
+        roleText: {
+          [INVIGILATOR]: { label: 'My Duties' },
+        },
+      },
+    ],
+  },
+  {
+    label: 'Outcomes',
+    items: [
+      {
+        label: 'Results & Grading',
+        path: '/results',
+        icon: ClipboardCheck,
+        roles: [ADMINISTRATOR, EXAM_COORDINATOR, MODERATOR, INSTRUCTOR, STUDENT],
+        roleText: {
+          [STUDENT]: { label: 'My Results' },
+        },
+      },
+      {
+        label: 'Reports & Analytics',
+        path: '/reports',
+        icon: BarChart3,
+        roles: [ADMINISTRATOR, EXAM_COORDINATOR, MODERATOR, INSTRUCTOR],
+      },
+    ],
+  },
+  {
+    label: 'System',
+    items: [
+      {
+        label: 'Audit Logs',
+        path: '/audit-logs',
+        icon: ScrollText,
+        roles: [ADMINISTRATOR],
+      },
+      { label: 'My Account', path: ACCOUNT_PATH, icon: CircleUserRound },
+    ],
+  },
+]
+
+const navigationItems = navigationGroups.flatMap((group) => group.items)
+
+/** Resolves an item for a user, or null if none of their roles includes it. */
+export function getItemForUser(item, user) {
+  if (!item.roles) return item // Every signed-in user, whatever their role.
+
+  const matchingRoles = getKnownRoles(user).filter((role) => item.roles.includes(role))
+  if (matchingRoles.length === 0) return null
+  // Someone with several roles gets the wording of their highest-priority one.
+  return { ...item, ...item.roleText?.[matchingRoles[0]] }
+}
+
+export function getNavigationForUser(user) {
+  return navigationGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.map((item) => getItemForUser(item, user)).filter(Boolean),
+    }))
+    .filter((group) => group.items.length > 0)
+}
+
+export function findItemByPath(pathname) {
+  // Match on the path segment so future nested routes keep their module title.
+  return navigationItems.find(
+    ({ path }) => pathname === path || pathname.startsWith(`${path}/`),
+  )
+}

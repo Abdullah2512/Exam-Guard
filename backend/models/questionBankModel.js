@@ -759,6 +759,103 @@ const listPaperQuestions = async (paperVersionId, client = pool) => {
   return res.rows.map(mapPaperQuestion);
 };
 
+const listPrintableQuestions = async (paperVersionId, client = pool) => {
+  const res = await client.query(
+    `SELECT pq.*, qv.question_id, qv.version_number, qv.question_type, qv.difficulty, qv.prompt,
+            qv.answer_key, qv.marking_guidance
+       FROM paper_questions pq
+       JOIN question_versions qv ON qv.id = pq.question_version_id
+      WHERE pq.paper_version_id = $1
+      ORDER BY pq.display_order ASC`,
+    [paperVersionId]
+  );
+  const optionsRes = await client.query(
+    `SELECT qo.*
+       FROM question_options qo
+       JOIN paper_questions pq ON pq.question_version_id = qo.question_version_id
+      WHERE pq.paper_version_id = $1
+      ORDER BY qo.option_label ASC`,
+    [paperVersionId]
+  );
+  const options = optionsRes.rows.map(mapOption);
+  return res.rows.map((row) => ({
+    ...mapPaperQuestion(row),
+    answerKey: row.answer_key,
+    markingGuidance: row.marking_guidance,
+    options: options.filter((option) => option.questionVersionId === row.question_version_id),
+  }));
+};
+
+/** The newest approved version of random active questions; see addRandomQuestions. */
+const pickRandomApprovedVersions = async (
+  { courseId, usedQuestionIds, topicId, difficulty, questionType, count },
+  client = pool
+) => {
+  const res = await client.query(
+    `SELECT v.*
+       FROM (
+         SELECT DISTINCT ON (qv.question_id) qv.*
+           FROM question_versions qv
+           JOIN questions q ON q.id = qv.question_id
+          WHERE qv.course_id = $1 AND qv.status = 'approved' AND q.status = 'active'
+            AND NOT (qv.question_id = ANY($2::uuid[]))
+          ORDER BY qv.question_id, qv.version_number DESC
+       ) v
+      WHERE ($3::text IS NULL OR v.difficulty = $3)
+        AND ($4::text IS NULL OR v.question_type = $4)
+        AND ($5::uuid IS NULL OR EXISTS (
+              SELECT 1 FROM question_version_topics t
+               WHERE t.question_version_id = v.id AND t.topic_id = $5))
+      ORDER BY random()
+      LIMIT $6`,
+    [courseId, usedQuestionIds, difficulty, questionType, topicId, count]
+  );
+  return res.rows.map(mapQuestionVersion);
+};
+
+const listQuestionUsage = async (questionId, client = pool) => {
+  const res = await client.query(
+    `SELECT pq.id, pq.max_marks, pv.version_number AS paper_version_number, pv.status,
+            p.id AS paper_id, p.title, qv.version_number AS question_version_number,
+            (SELECT COUNT(*)::int FROM exam_sessions es
+              WHERE es.paper_version_id = pv.id AND es.status <> 'cancelled') AS exam_count
+       FROM paper_questions pq
+       JOIN question_versions qv ON qv.id = pq.question_version_id
+       JOIN paper_versions pv ON pv.id = pq.paper_version_id
+       JOIN papers p ON p.id = pv.paper_id
+      WHERE qv.question_id = $1
+      ORDER BY pv.created_at DESC`,
+    [questionId]
+  );
+  return res.rows.map((r) => ({
+    id: r.id,
+    paperId: r.paper_id,
+    paperTitle: r.title,
+    paperVersionNumber: r.paper_version_number,
+    status: r.status,
+    questionVersionNumber: r.question_version_number,
+    maxMarks: Number(r.max_marks),
+    examCount: r.exam_count,
+  }));
+};
+
+const listLatestPrompts = async (courseId, exceptQuestionId, client = pool) => {
+  const res = await client.query(
+    `SELECT DISTINCT ON (qv.question_id) qv.question_id, qv.version_number, qv.prompt, qv.status
+       FROM question_versions qv
+       JOIN questions q ON q.id = qv.question_id
+      WHERE qv.course_id = $1 AND qv.question_id <> $2 AND q.status = 'active'
+      ORDER BY qv.question_id, qv.version_number DESC`,
+    [courseId, exceptQuestionId]
+  );
+  return res.rows.map((r) => ({
+    questionId: r.question_id,
+    versionNumber: r.version_number,
+    prompt: r.prompt,
+    status: r.status,
+  }));
+};
+
 const findPaperQuestionById = async (id, paperVersionId, client = pool) => {
   const res = await client.query(
     `SELECT pq.*, qv.question_id, qv.version_number, qv.question_type, qv.difficulty, qv.prompt
@@ -899,6 +996,10 @@ module.exports = {
   updatePaperVersionStatus,
   deletePaperVersion,
   listPaperQuestions,
+  listPrintableQuestions,
+  pickRandomApprovedVersions,
+  listQuestionUsage,
+  listLatestPrompts,
   findPaperQuestionById,
   addPaperQuestion,
   updatePaperQuestion,

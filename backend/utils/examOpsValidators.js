@@ -428,6 +428,14 @@ const validateUpdateInvigilatorAssignmentBody = (body) => {
   return { errors, value: { assignmentStatus } };
 };
 
+const validateListInvigilatorsQuery = (query) => {
+  const errors = [];
+  const raw = query || {};
+  const { page, limit } = parsePagination(raw, errors);
+  const search = validateText(raw.search, 'search', 100, errors, { required: false });
+  return { errors, value: { page, limit, search } };
+};
+
 const validateListMyAssignmentsQuery = (query) => {
   const errors = [];
   const raw = query || {};
@@ -548,6 +556,7 @@ module.exports = {
   validateListSeatAllocationsQuery,
   validateCreateInvigilatorAssignmentBody,
   validateUpdateInvigilatorAssignmentBody,
+  validateListInvigilatorsQuery,
   validateListMyAssignmentsQuery,
   validateUpsertAttendanceBody,
   validateBulkAttendanceBody,

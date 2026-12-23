@@ -265,6 +265,22 @@ describe('ExamGuard Grading, Moderation, Grace Marks & Rechecking (Live Neon DB)
       (await api('POST', `/api/v1/results/grace-mark-requests/${graceId}/decision`, { token: modToken, body: { decision: 'approved', resolution: 'Approved by board' } })).status,
       200
     );
+    // Publishing waits until approved grace marks are applied
+    const early = await api('POST', `/api/v1/results/grace-mark-requests`, {
+      token: instToken,
+      body: { resultId: result2Id, requestedAdjustment: 1, reason: 'Second look' },
+    });
+    const earlyPath = `/api/v1/results/grace-mark-requests/${early.body.data.id}`;
+    assert.equal(
+      (await api('POST', `${earlyPath}/decision`, { token: modToken, body: { decision: 'approved' } })).status,
+      200
+    );
+    const blocked = await api('POST', `/api/v1/results/sessions/${sessionId}/publish`, { token: coordToken, body: {} });
+    assert.equal(blocked.status, 409);
+    assert.equal(blocked.body.code, 'GRACE_NOT_APPLIED');
+    assert.equal((await api('POST', `/api/v1/results/${result2Id}/publish`, { token: coordToken, body: {} })).status, 409);
+    assert.equal((await api('POST', `${earlyPath}/withdraw`, { token: instToken, body: {} })).status, 200);
+
     const applied = await api('POST', `/api/v1/results/grace-mark-requests/${graceId}/apply`, {
       token: modToken,
       body: { reason: 'Applied grace mark' },
@@ -274,8 +290,49 @@ describe('ExamGuard Grading, Moderation, Grace Marks & Rechecking (Live Neon DB)
     assert.equal(applied.body.data.result.totalMarks, 10);
     assert.equal(applied.body.data.result.grade, 'D');
 
-    // Now finish moderating & approving result1, then bulk publish session
+    // Recalculating a result returned for revision keeps its grace mark (5 + 4 + 1 = 10)
     assert.equal((await api('POST', `/api/v1/results/${result1Id}/start-moderation`, { token: modToken, body: {} })).status, 200);
+    assert.equal(
+      (await api('POST', `/api/v1/results/${result1Id}/moderations`, { token: modToken, body: { decision: 'revision_required', comments: 'Check again' } })).status,
+      201
+    );
+    const recalc = await api('POST', `/api/v1/grading/sessions/${sessionId}/calculate`, {
+      token: instToken,
+      body: { enrollmentId: enroll1Id },
+    });
+    assert.equal(recalc.status, 200);
+    assert.equal(recalc.body.data[0].totalMarks, 10);
+    assert.equal(recalc.body.data[0].graceMarks, 1);
+    assert.equal(recalc.body.data[0].grade, 'D');
+
+    // Nobody can decide their own grace mark request, administrators included
+    const own = await api('POST', '/api/v1/results/grace-mark-requests', {
+      token: adminToken,
+      body: { resultId: result2Id, requestedAdjustment: 1, reason: 'Own request' },
+    });
+    assert.equal(own.status, 201);
+    const ownDecision = await api('POST', `/api/v1/results/grace-mark-requests/${own.body.data.id}/decision`, {
+      token: adminToken,
+      body: { decision: 'approved', resolution: 'Self approval' },
+    });
+    assert.equal(ownDecision.status, 403);
+    assert.equal(ownDecision.body.code, 'SELF_REVIEW');
+    assert.equal(
+      (await api('POST', `/api/v1/results/grace-mark-requests/${own.body.data.id}/withdraw`, { token: adminToken, body: {} })).status,
+      200
+    );
+
+    // Nor can whoever submitted a result review it
+    assert.equal((await api('POST', `/api/v1/results/${result1Id}/submit`, { token: adminToken, body: {} })).status, 200);
+    assert.equal((await api('POST', `/api/v1/results/${result1Id}/start-moderation`, { token: modToken, body: {} })).status, 200);
+    const ownReview = await api('POST', `/api/v1/results/${result1Id}/moderations`, {
+      token: adminToken,
+      body: { decision: 'approved', comments: 'Self approval' },
+    });
+    assert.equal(ownReview.status, 403);
+    assert.equal(ownReview.body.code, 'SELF_REVIEW');
+
+    // Now finish moderating & approving result1, then bulk publish session
     assert.equal(
       (await api('POST', `/api/v1/results/${result1Id}/moderations`, { token: modToken, body: { decision: 'approved', comments: 'Approved after grace' } })).status,
       201
@@ -293,6 +350,7 @@ describe('ExamGuard Grading, Moderation, Grace Marks & Rechecking (Live Neon DB)
     assert.equal(myRes.status, 200);
     assert.equal(myRes.body.data.length, 1);
     assert.equal(myRes.body.data[0].totalMarks, 10);
+    assert.equal('graceMarks' in myRes.body.data[0], false);
     assert.equal((await api('GET', `/api/v1/results/${result2Id}`, { token: stu1Token })).status, 403);
   });
 
@@ -310,6 +368,18 @@ describe('ExamGuard Grading, Moderation, Grace Marks & Rechecking (Live Neon DB)
     assert.equal(rc.status, 201);
     assert.equal(rc.body.data.requestNumber, 1);
     recheckId = rc.body.data.id;
+
+    // The administrator submitted this result, so somebody else has to recheck it
+    const ownRecheck = await api('POST', `/api/v1/results/rechecking-requests/${recheckId}/decision`, {
+      token: adminToken,
+      body: { decision: 'approved', resolution: 'Self recheck' },
+    });
+    assert.equal(ownRecheck.status, 403);
+    assert.equal(ownRecheck.body.code, 'SELF_REVIEW');
+
+    // Publishing told the student
+    const notes = await api('GET', '/api/v1/notifications', { token: stu1Token });
+    assert.ok(notes.body.data.some((n) => n.notificationType === 'result_publication' && n.referenceId === result1Id));
 
     // Moderator reviews -> approves -> completes with Q2 updated from 4 to 6 (+2 delta -> 10 + 2 = 12/20 = 60% C+)
     assert.equal((await api('POST', `/api/v1/results/rechecking-requests/${recheckId}/start-review`, { token: modToken, body: {} })).status, 200);
@@ -342,6 +412,7 @@ describe('ExamGuard Grading, Moderation, Grace Marks & Rechecking (Live Neon DB)
     assert.equal(stats.body.data.summary.passRatePercent, 100);
     assert.equal(stats.body.data.summary.meanMarks, 14.5); // (12 + 17) / 2
     assert.equal(stats.body.data.questionAnalysis.length, 2);
+    assert.ok(Array.isArray(stats.body.data.topicAttainment));
     assert.equal(stats.body.data.cloAttainment.length, 1);
     assert.equal(stats.body.data.cloAttainment[0].attainmentPercent, 70); // (5 + 9) / 20
   });

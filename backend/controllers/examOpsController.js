@@ -193,6 +193,14 @@ const listSessionInvigilators = async (req, res, next) => {
     return next(err);
   }
 };
+const listAvailableInvigilators = async (req, res, next) => {
+  try {
+    const { items, meta } = await examService.listAvailableInvigilators(req.validated.query);
+    return sendSuccess(res, 200, 'Invigilators retrieved successfully', items, meta);
+  } catch (err) {
+    return next(err);
+  }
+};
 const listMyInvigilatorAssignments = async (req, res, next) => {
   try {
     const { items, meta } = await examService.listMyInvigilatorAssignments(req.user, req.validated.query);
@@ -297,6 +305,7 @@ module.exports = {
   updateSeatAllocation,
   deleteSeatAllocation,
   listSessionInvigilators,
+  listAvailableInvigilators,
   listMyInvigilatorAssignments,
   assignInvigilator,
   updateInvigilatorAssignment,

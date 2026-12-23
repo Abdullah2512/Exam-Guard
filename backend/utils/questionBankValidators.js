@@ -81,7 +81,7 @@ const parsePositiveMarks = (value, field, errors) => {
     errors.push({ field, message: `${field} must be greater than 0 and at most 999999.99` });
     return null;
   }
-  if (Math.round(num * 100) !== num * 100) {
+  if (Number(num.toFixed(2)) !== num) {
     errors.push({ field, message: `${field} may have at most 2 decimal places` });
     return null;
   }
@@ -481,6 +481,49 @@ const validateAddPaperQuestionBody = (body) => {
   return { errors, value: { questionVersionId, displayOrder, maxMarks } };
 };
 
+const MAX_RULES = 20;
+const MAX_QUESTIONS_PER_RULE = 50;
+
+const validateRandomQuestionsBody = (body) => {
+  const errors = [];
+  if (!body || typeof body !== 'object' || !Array.isArray(body.rules) || body.rules.length === 0) {
+    return { errors: [{ field: 'rules', message: 'rules must be a non-empty array' }] };
+  }
+  if (body.rules.length > MAX_RULES) {
+    return { errors: [{ field: 'rules', message: `Use at most ${MAX_RULES} rules` }] };
+  }
+  const oneOf = (value, allowed, field) => {
+    if (value === undefined || value === null || value === '') return null;
+    if (!allowed.includes(value)) {
+      errors.push({ field, message: `Invalid ${field}. Allowed values: ${allowed.join(', ')}` });
+      return null;
+    }
+    return value;
+  };
+  const isGiven = (value) => value !== undefined && value !== null && value !== '';
+  const rules = body.rules.map((raw, index) => {
+    const rule = raw && typeof raw === 'object' ? raw : {};
+    const field = `rules[${index}]`;
+    const count = Number(rule.count);
+    if (!Number.isInteger(count) || count < 1 || count > MAX_QUESTIONS_PER_RULE) {
+      errors.push({
+        field: `${field}.count`,
+        message: `count must be a whole number from 1 to ${MAX_QUESTIONS_PER_RULE}`,
+      });
+    }
+    return {
+      count,
+      topicId: isGiven(rule.topicId) ? parseUuid(rule.topicId, `${field}.topicId`, errors) : null,
+      difficulty: oneOf(rule.difficulty, DIFFICULTIES, `${field}.difficulty`),
+      questionType: oneOf(rule.questionType, QUESTION_TYPES, `${field}.questionType`),
+      maxMarks: isGiven(rule.maxMarks)
+        ? parsePositiveMarks(rule.maxMarks, `${field}.maxMarks`, errors)
+        : null,
+    };
+  });
+  return { errors, value: { rules } };
+};
+
 const validateUpdatePaperQuestionBody = (body) => {
   const errors = [];
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -547,6 +590,7 @@ module.exports = {
   validateUpdatePaperBody,
   validateListPapersQuery,
   validateAddPaperQuestionBody,
+  validateRandomQuestionsBody,
   validateUpdatePaperQuestionBody,
   validatePaperStatusReasonBody,
   validateModerationReviewBody,

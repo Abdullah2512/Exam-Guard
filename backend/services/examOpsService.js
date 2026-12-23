@@ -3,6 +3,8 @@ const AppError = require('../utils/AppError');
 const { ROLES } = require('../config/constants');
 const examModel = require('../models/examOpsModel');
 const auditLogModel = require('../models/auditLogModel');
+const userModel = require('../models/userModel');
+const { notifyUsers, notifySession } = require('./notificationEvents');
 
 const hasAnyRole = (user, roles) =>
   Boolean(user && Array.isArray(user.roles) && user.roles.some((r) => roles.includes(r)));
@@ -86,6 +88,49 @@ const withTransaction = async (fn, options = {}) => {
     client.release();
   }
 };
+
+const assertSessionOpen = (session, action) => {
+  if (['cancelled', 'completed'].includes(session.status)) {
+    throw new AppError(409, `Cannot ${action} a ${session.status} exam session`, {
+      code: 'WORKFLOW_STATE_ERROR',
+    });
+  }
+};
+
+const lockOpenSession = async (sessionId, action, client) => {
+  const session = await examModel.lockSessionById(sessionId, client);
+  if (!session) throw new AppError(404, 'Exam session not found', { code: 'SESSION_NOT_FOUND' });
+  assertSessionOpen(session, action);
+  return session;
+};
+
+const notifySeat = (user, session, allocation, title, client) =>
+  notifyUsers(
+    {
+      actorUserId: user.id,
+      recipientUserIds: [allocation.studentUserId],
+      notificationType: 'seating',
+      title,
+      message: `${session.title}: room ${allocation.roomCode}, seat ${allocation.seatCode}.`,
+      referenceType: 'exam_session',
+      referenceId: session.id,
+    },
+    client
+  );
+
+const notifyDuty = (user, assignment, title, client) =>
+  notifyUsers(
+    {
+      actorUserId: user.id,
+      recipientUserIds: [assignment.invigilatorUserId],
+      notificationType: 'assignment',
+      title,
+      message: `${assignment.sessionTitle}, room ${assignment.roomCode}.`,
+      referenceType: 'exam_session',
+      referenceId: assignment.examSessionId,
+    },
+    client
+  );
 
 const assertCanAccessSession = async (user, sessionId, client = pool) => {
   if (isAdminOrCoordinator(user)) return;
@@ -322,6 +367,18 @@ const createSession = (user, payload, context = {}) =>
       client
     );
 
+    await notifySession(
+      {
+        actorUserId: user.id,
+        sessionId: session.id,
+        audiences: ['students', 'instructors'],
+        notificationType: 'exam_schedule',
+        title: 'Exam scheduled',
+        message: `${session.title} has been scheduled. Open the exam to see its date and time.`,
+      },
+      client
+    );
+
     return session;
   });
 
@@ -354,10 +411,8 @@ const updateSession = (user, id, updates, context = {}) =>
       }
     }
 
-    if (scheduleChanged && existing.status === 'cancelled') {
-      throw new AppError(409, 'Cancelled exam sessions cannot be rescheduled', {
-        code: 'WORKFLOW_STATE_ERROR',
-      });
+    if (scheduleChanged || updates.title !== undefined || updates.paperVersionId !== undefined) {
+      assertSessionOpen(existing, 'change');
     }
 
     if (scheduleChanged) {
@@ -497,6 +552,23 @@ const updateSession = (user, id, updates, context = {}) =>
       client
     );
 
+    const isCancelled = patch.status === 'cancelled';
+    if (isCancelled || scheduleChanged) {
+      await notifySession(
+        {
+          actorUserId: user.id,
+          sessionId: id,
+          audiences: ['students', 'instructors', 'invigilators'],
+          notificationType: 'exam_schedule',
+          title: isCancelled ? 'Exam cancelled' : 'Exam rescheduled',
+          message: isCancelled
+            ? `${updated.title} has been cancelled.`
+            : `The date or time of ${updated.title} has changed. Open the exam to see it.`,
+        },
+        client
+      );
+    }
+
     return updated;
   });
 
@@ -574,12 +646,24 @@ const assignSessionRoom = (user, sessionId, { roomId, reason }, context = {}) =>
       },
       client
     );
+    await notifySession(
+      {
+        actorUserId: user.id,
+        sessionId,
+        audiences: ['students', 'instructors'],
+        notificationType: 'room_change',
+        title: 'Exam room added',
+        message: `${session.title} now uses room ${room.room_code}.`,
+      },
+      client
+    );
     return assigned;
   });
 
 const removeSessionRoom = (user, sessionId, roomId, context = {}) =>
   withTransaction(
     async (client) => {
+      const session = await lockOpenSession(sessionId, 'remove rooms from', client);
       const removed = await examModel.removeSessionRoom(sessionId, roomId, client);
       if (!removed) {
         throw new AppError(404, 'Room is not assigned to this exam session', {
@@ -605,6 +689,17 @@ const removeSessionRoom = (user, sessionId, roomId, context = {}) =>
           ipAddress: context.ipAddress,
           userAgent: context.userAgent,
           metadata: { roomId },
+        },
+        client
+      );
+      await notifySession(
+        {
+          actorUserId: user.id,
+          sessionId,
+          audiences: ['students', 'instructors'],
+          notificationType: 'room_change',
+          title: 'Exam room removed',
+          message: `${session.title} no longer uses one of its rooms. Open the exam to see its rooms.`,
         },
         client
       );
@@ -673,6 +768,7 @@ const createSeatAllocation = (user, sessionId, { enrollmentId, roomId, seatId },
       },
       client
     );
+    await notifySeat(user, session, allocation, 'Exam seat allocated', client);
     return allocation;
   });
 
@@ -726,11 +822,15 @@ const bulkCreateSeatAllocations = (user, sessionId, allocations, context = {}) =
       },
       client
     );
+    for (const allocation of created) {
+      await notifySeat(user, session, allocation, 'Exam seat allocated', client);
+    }
     return created;
   });
 
 const updateSeatAllocation = (user, sessionId, allocationId, { roomId, seatId }, context = {}) =>
   withTransaction(async (client) => {
+    const session = await lockOpenSession(sessionId, 'change seats of', client);
     const updated = await examModel.updateSeatAllocation(allocationId, sessionId, { roomId, seatId }, client);
     if (!updated) throw new AppError(404, 'Seat allocation not found', { code: 'ALLOCATION_NOT_FOUND' });
     await auditLogModel.createAuditLog(
@@ -745,12 +845,15 @@ const updateSeatAllocation = (user, sessionId, allocationId, { roomId, seatId },
       },
       client
     );
+    await notifySeat(user, session, updated, 'Exam seat changed', client);
     return updated;
   });
 
 const deleteSeatAllocation = (user, sessionId, allocationId, context = {}) =>
   withTransaction(
     async (client) => {
+      const session = await lockOpenSession(sessionId, 'change seats of', client);
+      const allocation = await examModel.findSeatAllocationById(allocationId, client);
       const removed = await examModel.deleteSeatAllocation(allocationId, sessionId, client);
       if (!removed) throw new AppError(404, 'Seat allocation not found', { code: 'ALLOCATION_NOT_FOUND' });
       await auditLogModel.createAuditLog(
@@ -765,6 +868,18 @@ const deleteSeatAllocation = (user, sessionId, allocationId, context = {}) =>
         },
         client
       );
+      await notifyUsers(
+        {
+          actorUserId: user.id,
+          recipientUserIds: [allocation.studentUserId],
+          notificationType: 'seating',
+          title: 'Exam seat removed',
+          message: `Your seat for ${session.title} was removed. You will be told when you have a new one.`,
+          referenceType: 'exam_session',
+          referenceId: sessionId,
+        },
+        client
+      );
       return { deleted: true, id: allocationId };
     },
     { deleteContext: true }
@@ -776,6 +891,23 @@ const deleteSeatAllocation = (user, sessionId, allocationId, context = {}) =>
 const listSessionInvigilators = async (user, sessionId) => {
   await getSessionById(user, sessionId);
   return examModel.listSessionInvigilators(sessionId);
+};
+
+/** Who can be assigned. Coordinators may not list users, so they get names and emails only. */
+const listAvailableInvigilators = async ({ page, limit, search }) => {
+  const { items, meta } = await userModel.listUsers({
+    page,
+    limit,
+    search,
+    role: ROLES.INVIGILATOR,
+    status: 'active',
+    sortBy: 'familyName',
+    sortOrder: 'asc',
+  });
+  return {
+    items: items.map(({ id, givenName, familyName, email }) => ({ id, givenName, familyName, email })),
+    meta,
+  };
 };
 
 const listMyInvigilatorAssignments = (user, query) =>
@@ -855,6 +987,9 @@ const assignInvigilator = (user, sessionId, payload, context = {}) =>
       },
       client
     );
+    if (assignment.assignmentStatus !== 'cancelled') {
+      await notifyDuty(user, assignment, 'Invigilation duty assigned', client);
+    }
     return assignment;
   });
 
@@ -874,6 +1009,11 @@ const updateInvigilatorAssignment = (user, assignmentId, assignmentStatus, conte
       ) {
         throw new AppError(403, 'You may only confirm your own invigilator assignment', {
           code: 'FORBIDDEN',
+        });
+      }
+      if (existing.assignmentStatus !== 'assigned') {
+        throw new AppError(409, `A duty that is ${existing.assignmentStatus} cannot be confirmed`, {
+          code: 'INVALID_STATUS_TRANSITION',
         });
       }
     }
@@ -916,6 +1056,12 @@ const updateInvigilatorAssignment = (user, assignmentId, assignmentStatus, conte
       },
       client
     );
+    const wasCancelled = existing.assignmentStatus === 'cancelled';
+    if (!wasCancelled && assignmentStatus === 'cancelled') {
+      await notifyDuty(user, updated, 'Invigilation duty cancelled', client);
+    } else if (wasCancelled && assignmentStatus !== 'cancelled') {
+      await notifyDuty(user, updated, 'Invigilation duty assigned', client);
+    }
     return updated;
   });
 
@@ -1188,6 +1334,7 @@ module.exports = {
   deleteSeatAllocation,
   // Invigilator assignments
   listSessionInvigilators,
+  listAvailableInvigilators,
   listMyInvigilatorAssignments,
   assignInvigilator,
   updateInvigilatorAssignment,

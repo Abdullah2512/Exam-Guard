@@ -63,6 +63,17 @@ describe('ExamGuard Question Bank & Paper Validators', () => {
     assert.equal(validateModerationReviewBody({ decision: 'approved' }).errors.length, 0);
   });
 
+  it('accepts marks with up to two decimal places and refuses more', () => {
+    const marksErrors = (maxMarks) =>
+      validateAddPaperQuestionBody({ questionVersionId: UUID, displayOrder: 1, maxMarks }).errors.length;
+    for (const marks of [1.1, 2.2, 4.4, 1.15, 0.01, 10, 999999.99, '2.2']) {
+      assert.equal(marksErrors(marks), 0, `${marks} should be accepted`);
+    }
+    for (const marks of [1.111, 0.001, 2.555, 0, -1, 1000000]) {
+      assert.ok(marksErrors(marks) > 0, `${marks} should be refused`);
+    }
+  });
+
   it('defines strict question version transition rules', () => {
     assert.deepEqual(QUESTION_TRANSITIONS.draft.submitted, ['instructor', 'administrator']);
     assert.deepEqual(QUESTION_TRANSITIONS.submitted.approved, ['moderator', 'administrator']);

@@ -423,6 +423,61 @@ describe('ExamGuard Question Bank & Paper Management (Live Neon DB)', () => {
     assert.equal(history.body.data.length, 8); // draft -> sub -> mod -> rev_req -> sub -> mod -> app -> rel
   });
 
+  it('checks options, finds similar questions, picks random questions and prints papers', async () => {
+    const create = async (body) => {
+      const q = await api('POST', '/api/v1/question-bank/questions', {
+        token: instructorToken,
+        body: { courseId, difficulty: 'easy', defaultMarks: 5, ...body },
+      });
+      assert.equal(q.status, 201);
+      const versions = await api('GET', `/api/v1/question-bank/questions/${q.body.data.id}/versions`, { token: instructorToken });
+      return versions.body.data[0].id;
+    };
+    const setStatus = (id, token, status) =>
+      api('PATCH', `/api/v1/question-bank/questions/versions/${id}/status`, { token, body: { status } });
+
+    const prompt = `Name the ${tag} structure that serves the newest item first`;
+    const noAnswer = await create({
+      questionType: 'mcq',
+      prompt,
+      options: [
+        { optionLabel: 'A', optionText: 'Stack', isCorrect: false },
+        { optionLabel: 'B', optionText: 'Queue', isCorrect: false },
+      ],
+    });
+    const refused = await setStatus(noAnswer, instructorToken, 'submitted');
+    assert.equal(refused.status, 409);
+    assert.equal(refused.body.code, 'INCOMPLETE_OPTIONS');
+
+    const similarId = await create({ questionType: 'short_answer', prompt: `${prompt} please`, answerKey: 'Stack' });
+    const similar = await api('GET', `/api/v1/question-bank/questions/versions/${noAnswer}/similar`, { token: instructorToken });
+    assert.equal(similar.body.data[0].prompt, `${prompt} please`);
+
+    assert.equal((await setStatus(similarId, instructorToken, 'submitted')).status, 200);
+    assert.equal((await setStatus(similarId, moderatorToken, 'approved')).status, 200);
+    const paper = await api('POST', '/api/v1/papers', { token: instructorToken, body: { courseId, title: `Random ${tag}` } });
+    const path = `/api/v1/papers/versions/${paper.body.data.versions[0].id}`;
+    const tooMany = await api('POST', `${path}/random-questions`, { token: instructorToken, body: { rules: [{ count: 1 }, { count: 50 }] } });
+    assert.equal(tooMany.status, 409);
+    assert.equal((await api('GET', `${path}/questions`, { token: instructorToken })).body.data.length, 0);
+    const added = await api('POST', `${path}/random-questions`, {
+      token: instructorToken,
+      body: { rules: [{ count: 1, questionType: 'short_answer', maxMarks: 2.5 }] },
+    });
+    assert.equal(added.status, 201);
+    assert.equal(added.body.data[0].maxMarks, 2.5);
+    const usage = await api('GET', `/api/v1/question-bank/questions/${added.body.data[0].questionId}/usage`, { token: instructorToken });
+    assert.ok(usage.body.data.some((u) => u.paperId === paper.body.data.id));
+
+    // Coordinators can print a released paper without its answers
+    const printed = await api('GET', `/api/v1/papers/versions/${paperVersionId}/print`, { token: coordToken });
+    assert.equal(printed.status, 200);
+    assert.equal(printed.body.data.includesAnswers, false);
+    assert.equal('answerKey' in printed.body.data.questions[0], false);
+    const withAnswers = await api('GET', `/api/v1/papers/versions/${paperVersionId}/print`, { token: moderatorToken });
+    assert.equal('answerKey' in withAnswers.body.data.questions[0], true);
+  });
+
   it('creates and deletes an unused draft paper version', async () => {
     const pv = await api('POST', `/api/v1/papers/${paperId}/versions`, { token: instructorToken });
     assert.equal(pv.status, 201);

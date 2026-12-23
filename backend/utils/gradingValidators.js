@@ -128,7 +128,7 @@ const parseMarks = (value, field, errors, { min = 0, allowZero = true, allowNega
     errors.push({ field, message: `${field} magnitude must not exceed 999999.99` });
     return null;
   }
-  if (Math.round(num * 100) !== num * 100) {
+  if (Number(num.toFixed(2)) !== num) {
     errors.push({ field, message: `${field} may have at most 2 decimal places` });
     return null;
   }

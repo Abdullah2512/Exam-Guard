@@ -264,6 +264,34 @@ const listPaperQuestions = async (req, res, next) => {
     return next(err);
   }
 };
+const listQuestionUsage = async (req, res, next) => {
+  try {
+    return sendSuccess(res, 200, 'Question usage retrieved successfully', await qbService.listQuestionUsage(req.user, req.validated.params.id));
+  } catch (err) {
+    return next(err);
+  }
+};
+const listSimilarQuestions = async (req, res, next) => {
+  try {
+    return sendSuccess(res, 200, 'Similar questions retrieved successfully', await qbService.listSimilarQuestions(req.user, req.validated.params.versionId));
+  } catch (err) {
+    return next(err);
+  }
+};
+const getPrintablePaper = async (req, res, next) => {
+  try {
+    return sendSuccess(res, 200, 'Printable paper retrieved successfully', await qbService.getPrintablePaper(req.user, req.validated.params.versionId, ctx(req)));
+  } catch (err) {
+    return next(err);
+  }
+};
+const addRandomQuestions = async (req, res, next) => {
+  try {
+    return sendSuccess(res, 201, 'Random questions added successfully', await qbService.addRandomQuestions(req.user, req.validated.params.versionId, req.validated.body.rules, ctx(req)));
+  } catch (err) {
+    return next(err);
+  }
+};
 const addPaperQuestion = async (req, res, next) => {
   try {
     return sendSuccess(res, 201, 'Question added to paper version successfully', await qbService.addPaperQuestion(req.user, req.validated.params.versionId, req.validated.body, ctx(req)));
@@ -364,6 +392,10 @@ module.exports = {
   getPaperVersionById,
   deletePaperVersion,
   listPaperQuestions,
+  listQuestionUsage,
+  listSimilarQuestions,
+  getPrintablePaper,
+  addRandomQuestions,
   addPaperQuestion,
   updatePaperQuestion,
   removePaperQuestion,

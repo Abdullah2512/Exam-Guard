@@ -26,6 +26,7 @@ const {
   validateUpdatePaperBody,
   validateListPapersQuery,
   validateAddPaperQuestionBody,
+  validateRandomQuestionsBody,
   validateUpdatePaperQuestionBody,
   validatePaperStatusReasonBody,
   validateModerationReviewBody,
@@ -67,6 +68,7 @@ questionBankRouter.delete('/outcomes/:id', authorize(...AUTHORS), idParam, qbCon
 
 // Question versions (literal prefix must precede /questions/:id)
 questionBankRouter.get('/questions/versions/:versionId', authorize(...QB_READERS), versionIdParam, qbController.getQuestionVersionById);
+questionBankRouter.get('/questions/versions/:versionId/similar', authorize(...QB_READERS), versionIdParam, qbController.listSimilarQuestions);
 questionBankRouter.patch('/questions/versions/:versionId', authorize(...AUTHORS), versionIdParam, validateBody(validateUpdateQuestionVersionBody), qbController.updateQuestionVersion);
 questionBankRouter.patch('/questions/versions/:versionId/status', authorize(...QB_READERS), versionIdParam, validateBody(validateQuestionVersionStatusBody), qbController.updateQuestionVersionStatus);
 questionBankRouter.delete('/questions/versions/:versionId', authorize(...AUTHORS), versionIdParam, qbController.deleteQuestionVersion);
@@ -87,6 +89,7 @@ questionBankRouter.get('/questions', authorize(...QB_READERS), validateQuery(val
 questionBankRouter.post('/questions', authorize(...AUTHORS), validateBody(validateCreateQuestionBody), qbController.createQuestion);
 questionBankRouter.get('/questions/:id', authorize(...QB_READERS), idParam, qbController.getQuestionById);
 questionBankRouter.patch('/questions/:id', authorize(...AUTHORS), idParam, validateBody(validateUpdateQuestionBody), qbController.updateQuestion);
+questionBankRouter.get('/questions/:id/usage', authorize(...QB_READERS), idParam, qbController.listQuestionUsage);
 questionBankRouter.get('/questions/:id/versions', authorize(...QB_READERS), idParam, qbController.listQuestionVersions);
 questionBankRouter.post('/questions/:id/versions', authorize(...AUTHORS), idParam, validateBody(validateCreateQuestionVersionBody), qbController.createQuestionVersion);
 
@@ -100,7 +103,10 @@ paperRouter.use(authenticate, noStore);
 paperRouter.get('/versions/:versionId', authorize(...PAPER_READERS), versionIdParam, qbController.getPaperVersionById);
 paperRouter.delete('/versions/:versionId', authorize(...AUTHORS), versionIdParam, qbController.deletePaperVersion);
 
+paperRouter.get('/versions/:versionId/print', authorize(...PAPER_READERS), versionIdParam, qbController.getPrintablePaper);
+
 // Paper questions
+paperRouter.post('/versions/:versionId/random-questions', authorize(...AUTHORS), versionIdParam, validateBody(validateRandomQuestionsBody), qbController.addRandomQuestions);
 paperRouter.get('/versions/:versionId/questions', authorize(...PAPER_READERS), versionIdParam, qbController.listPaperQuestions);
 paperRouter.post('/versions/:versionId/questions', authorize(...AUTHORS), versionIdParam, validateBody(validateAddPaperQuestionBody), qbController.addPaperQuestion);
 paperRouter.patch('/versions/:versionId/questions/:paperQuestionId', authorize(...AUTHORS), versionIdParam, paperQuestionIdParam, validateBody(validateUpdatePaperQuestionBody), qbController.updatePaperQuestion);
