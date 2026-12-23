@@ -87,30 +87,19 @@ const navigationGroups = [
         label: 'Seating Management',
         path: '/seating',
         icon: Armchair,
-        summary: 'Seating plans and seat allocation for each room.',
         roles: [ADMINISTRATOR, EXAM_COORDINATOR, INVIGILATOR, STUDENT],
         roleText: {
-          [INVIGILATOR]: {
-            label: 'Seating Plans',
-            summary: 'Seating plans for the rooms you are assigned to.',
-          },
-          [STUDENT]: {
-            label: 'My Seats',
-            summary: 'Your allocated seat for each exam.',
-          },
+          [INVIGILATOR]: { label: 'Seating Plans' },
+          [STUDENT]: { label: 'My Seats' },
         },
       },
       {
         label: 'Invigilation',
         path: '/invigilation',
         icon: ShieldCheck,
-        summary: 'Duty assignments, attendance and incident reports.',
         roles: [ADMINISTRATOR, EXAM_COORDINATOR, INVIGILATOR],
         roleText: {
-          [INVIGILATOR]: {
-            label: 'My Duties',
-            summary: 'Your duty assignments, attendance sheets and incident reports.',
-          },
+          [INVIGILATOR]: { label: 'My Duties' },
         },
       },
     ],

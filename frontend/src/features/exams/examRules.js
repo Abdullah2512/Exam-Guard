@@ -23,6 +23,8 @@ export function getExamAccess(user) {
     isStaff,
     canSeePaper: canManage || has(ROLES.INSTRUCTOR),
     canSeeInvigilators: canManage || has(ROLES.INVIGILATOR),
+    canSeeRooms: canManage || has(ROLES.INVIGILATOR),
+    isInvigilator: has(ROLES.INVIGILATOR),
     // Which exams the API lists: the first matching role decides.
     scope: canManage
       ? 'all'

@@ -1,6 +1,7 @@
 import apiClient from '../../services/apiClient.js'
 import { fetchRecord } from '../academic/academicService.js'
 import { fetchPapers } from '../papers/paperService.js'
+import { fetchRoom, fetchRooms } from '../rooms/roomService.js'
 
 const PAGE_SIZE = 10
 // The database accepts only these versions for an exam.
@@ -51,11 +52,8 @@ export const paperVersionLookup = {
 }
 
 export const activeRoomLookup = {
-  async fetchPage(params) {
-    const response = await apiClient.get('/rooms', { params: { ...params, status: 'active' } })
-    return { items: response.data.data, meta: response.data.meta }
-  },
-  fetchOne: (id) => getData(`/rooms/${id}`),
+  fetchPage: (params) => fetchRooms({ ...params, status: 'active' }),
+  fetchOne: fetchRoom,
   toOption: ({ id, roomCode, name, building, capacity }) => ({
     id,
     label: `${roomCode} ${name}`,

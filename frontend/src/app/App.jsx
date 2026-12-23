@@ -4,11 +4,14 @@ import ToastProvider from '../components/ui/ToastProvider.jsx'
 import AuthProvider from '../features/auth/AuthProvider.jsx'
 import { GuestRoute, ProtectedRoute } from '../features/auth/RouteGuards.jsx'
 import RoleRoute from '../features/auth/RoleRoute.jsx'
+import ExamAccessRoute from '../features/exams/ExamAccessRoute.jsx'
 import { outcomes, topics } from '../features/question-bank/catalogs.js'
 import AcademicPages from '../pages/academic/AcademicPages.jsx'
 import DashboardPage from '../pages/dashboard/DashboardPage.jsx'
 import ExamPage from '../pages/exams/ExamPage.jsx'
 import ExamsPage from '../pages/exams/ExamsPage.jsx'
+import ExamInvigilatorsPage from '../pages/invigilation/ExamInvigilatorsPage.jsx'
+import InvigilationPage from '../pages/invigilation/InvigilationPage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 import PlaceholderPage from '../pages/PlaceholderPage.jsx'
@@ -17,6 +20,10 @@ import PapersPage from '../pages/papers/PapersPage.jsx'
 import CatalogPage from '../pages/question-bank/CatalogPage.jsx'
 import QuestionPage from '../pages/question-bank/QuestionPage.jsx'
 import QuestionsPage from '../pages/question-bank/QuestionsPage.jsx'
+import RoomPage from '../pages/seating/RoomPage.jsx'
+import RoomsPage from '../pages/seating/RoomsPage.jsx'
+import SeatingPage from '../pages/seating/SeatingPage.jsx'
+import SeatingPlanPage from '../pages/seating/SeatingPlanPage.jsx'
 import UserDetailPage from '../pages/users/UserDetailPage.jsx'
 import UsersPage from '../pages/users/UsersPage.jsx'
 import { DASHBOARD_PATH, findItemByPath, LOGIN_PATH, placeholderItems } from './navigation.js'
@@ -55,6 +62,20 @@ export default function App() {
                 <Route element={<RoleRoute item={findItemByPath('/exam-scheduling')} />}>
                   <Route path="/exam-scheduling" element={<ExamsPage />} />
                   <Route path="/exam-scheduling/:examId" element={<ExamPage />} />
+                </Route>
+                <Route element={<RoleRoute item={findItemByPath('/seating')} />}>
+                  <Route path="/seating" element={<SeatingPage />} />
+                  <Route element={<ExamAccessRoute need="canSeeRooms" fallback="/seating" />}>
+                    <Route path="/seating/rooms" element={<RoomsPage />} />
+                    <Route path="/seating/rooms/:roomId" element={<RoomPage />} />
+                    <Route path="/seating/:examId" element={<SeatingPlanPage />} />
+                  </Route>
+                </Route>
+                <Route element={<RoleRoute item={findItemByPath('/invigilation')} />}>
+                  <Route path="/invigilation" element={<InvigilationPage />} />
+                  <Route element={<ExamAccessRoute need="canManage" fallback="/invigilation" />}>
+                    <Route path="/invigilation/:examId" element={<ExamInvigilatorsPage />} />
+                  </Route>
                 </Route>
                 {placeholderItems.map((item) => (
                   <Route key={item.path} element={<RoleRoute item={item} />}>

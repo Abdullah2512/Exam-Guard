@@ -23,6 +23,7 @@ import {
 } from '../../features/exams/examRules.js'
 import { fetchExam, updateExam } from '../../features/exams/examService.js'
 import { formatDuration, formatTimeRange, toTimeValues } from '../../features/exams/examTime.js'
+import { getInvigilationPath } from '../../features/invigilation/dutyRules.js'
 import { getPaperPath } from '../../features/papers/paperRules.js'
 import { useApiData } from '../../hooks/useApiData.js'
 import { formatDay } from '../../lib/format.js'
@@ -120,8 +121,19 @@ export default function ExamPage() {
       <Panel title="Schedule">
         <DetailList items={getDetails(exam, access)} />
       </Panel>
-      <RoomsPanel exam={exam} isStaff={access.isStaff} canChange={canChange} onChange={reload} />
-      {exam.invigilators && <InvigilatorsPanel invigilators={exam.invigilators} />}
+      <RoomsPanel
+        exam={exam}
+        isStaff={access.isStaff}
+        canSeeRooms={access.canSeeRooms}
+        canChange={canChange}
+        onChange={reload}
+      />
+      {exam.invigilators && (
+        <InvigilatorsPanel
+          invigilators={exam.invigilators}
+          managePath={access.canManage ? getInvigilationPath(examId) : undefined}
+        />
+      )}
       {exam.history && <ExamHistoryPanel history={exam.history} />}
 
       {dialog === 'edit' && (

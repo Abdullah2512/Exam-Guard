@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import FormDialog from '../../components/form/FormDialog.jsx'
 import HistoryPanel, { HistoryNote } from '../../components/records/HistoryPanel.jsx'
 import Button from '../../components/ui/Button.jsx'
@@ -10,9 +11,12 @@ import Panel from '../../components/ui/Panel.jsx'
 import RecordStatus from '../../components/ui/RecordStatus.jsx'
 import { useToast } from '../../components/ui/toastContext.js'
 import { formatDay } from '../../lib/format.js'
+import { getSeatingPath } from '../seating/seatingRules.js'
 import { roomFields } from './examFields.js'
 import { assignRoom, removeRoom } from './examService.js'
 import { formatTimeRange } from './examTime.js'
+
+const linkClasses = 'font-medium text-teal hover:underline'
 
 const roomColumn = {
   key: 'room',
@@ -36,7 +40,7 @@ const seatsColumn = {
 }
 
 /** `canChange` adds the controls for assigning and removing rooms. */
-export function RoomsPanel({ exam, isStaff, canChange, onChange }) {
+export function RoomsPanel({ exam, isStaff, canSeeRooms, canChange, onChange }) {
   const showToast = useToast()
   const [dialog, setDialog] = useState(null) // 'assign', or the room to remove
 
@@ -75,12 +79,19 @@ export function RoomsPanel({ exam, isStaff, canChange, onChange }) {
       ) : (
         <p className="p-5 text-ink-muted">No rooms are assigned yet.</p>
       )}
-      {canChange && (
-        <div className="border-t p-5">
-          <Button variant="secondary" onClick={() => setDialog('assign')}>
-            <Plus className="size-4" aria-hidden="true" />
-            Assign room
-          </Button>
+      {(canChange || canSeeRooms) && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t p-5">
+          {canChange && (
+            <Button variant="secondary" onClick={() => setDialog('assign')}>
+              <Plus className="size-4" aria-hidden="true" />
+              Assign room
+            </Button>
+          )}
+          {canSeeRooms && (
+            <Link to={getSeatingPath(exam.id)} className={linkClasses}>
+              View seating plan
+            </Link>
+          )}
         </div>
       )}
 
@@ -137,13 +148,21 @@ const invigilatorColumns = foldLastColumn(
   },
 )
 
-export function InvigilatorsPanel({ invigilators }) {
+/** `managePath` links to the page where invigilators are assigned. */
+export function InvigilatorsPanel({ invigilators, managePath }) {
   return (
     <Panel title="Invigilators">
       {invigilators.length > 0 ? (
         <DataTable caption="Invigilators" columns={invigilatorColumns} rows={invigilators} />
       ) : (
         <p className="p-5 text-ink-muted">No invigilators are assigned yet.</p>
+      )}
+      {managePath && (
+        <div className="border-t p-5">
+          <Link to={managePath} className={linkClasses}>
+            Manage invigilators
+          </Link>
+        </div>
       )}
     </Panel>
   )
