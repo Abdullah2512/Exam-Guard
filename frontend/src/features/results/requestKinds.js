@@ -73,6 +73,16 @@ export const graceRequests = {
     ['Marks to add', requestedAdjustment],
     ['Requested by', requestedByName],
   ],
+  /** Why a moderator cannot decide an open request themselves, if so. */
+  getNotice(request, { canModerate }, user) {
+    if (!canModerate || !isUndecided(request)) return null
+    if (request.requestedBy === user.id) {
+      return 'You made this request, so another moderator has to decide it.'
+    }
+    return request.result.studentUserId === user.id
+      ? 'This is about your own result, so another moderator has to decide it.'
+      : null
+  },
   getSteps(request, access, user) {
     const canApply =
       access.canModerate && request.status === 'approved' && request.result.status !== 'published'
@@ -83,7 +93,7 @@ export const graceRequests = {
     return [
       ...getReviewSteps(
         request,
-        access.canModerate,
+        access.canModerate && !graceRequests.getNotice(request, access, user),
         createDecision('Approving does not change the result yet. The marks are applied as a separate step.'),
       ),
       ...(canApply ? [applyGrace] : []),
@@ -149,19 +159,26 @@ export const recheckingRequests = {
     ['Requested by', studentName],
     ['Request number', requestNumber],
   ],
+  getNotice: (request, { canModerate }, user) =>
+    canModerate &&
+    request.studentUserId === user.id &&
+    (isUndecided(request) || request.status === 'approved')
+      ? 'This is about your own result, so another moderator has to deal with it.'
+      : null,
   /** Whether getSteps needs the result's questions with their marks. */
   needsQuestions: canComplete,
   getSteps(request, access, user) {
+    const isOwn = request.studentUserId === user.id
     const canWithdraw =
       isUndecided(request) &&
-      (access.isAdministrator || (access.isStudent && request.studentUserId === user.id))
+      (access.isAdministrator || (access.isStudent && isOwn))
     return [
       ...getReviewSteps(
         request,
-        access.canModerate,
+        access.canModerate && !isOwn,
         createDecision('Approving does not change any marks yet. They are changed when you complete the rechecking.'),
       ),
-      ...(canComplete(request, access) ? [createCompletion(request.questions)] : []),
+      ...(canComplete(request, access) && !isOwn ? [createCompletion(request.questions)] : []),
       ...(canWithdraw ? [withdraw] : []),
     ]
   },

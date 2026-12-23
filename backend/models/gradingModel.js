@@ -53,6 +53,7 @@ const mapResult = (r) => ({
   studentNumber: r.student_number || null,
   studentName: r.student_name || null,
   totalMarks: Number(r.total_marks),
+  graceMarks: Number(r.grace_marks || 0),
   grade: r.grade,
   status: r.status,
   finalizedBy: r.finalized_by,
@@ -299,7 +300,9 @@ const RESULT_SELECT = `
          c.course_code, c.title AS course_title,
          sp.student_number,
          (u.given_name || ' ' || u.family_name) AS student_name,
-         (SELECT COALESCE(SUM(pq.max_marks), 0) FROM paper_questions pq WHERE pq.paper_version_id = r.paper_version_id) AS paper_max_marks
+         (SELECT COALESCE(SUM(pq.max_marks), 0) FROM paper_questions pq WHERE pq.paper_version_id = r.paper_version_id) AS paper_max_marks,
+         (SELECT COALESCE(SUM(rm.marks_adjustment), 0) FROM result_moderations rm
+           WHERE rm.result_id = r.id AND rm.adjustment_type = 'grace_marks') AS grace_marks
     FROM results r
     JOIN exam_sessions es ON es.id = r.exam_session_id
     JOIN courses c ON c.id = es.course_id
@@ -373,6 +376,33 @@ const findResultBySessionAndEnrollment = async (examSessionId, enrollmentId, cli
     [examSessionId, enrollmentId]
   );
   return res.rows[0] || null;
+};
+
+/** Whether the user entered any of the result's current marks, or submitted it. */
+const isResultMarker = async (result, userId, client = pool) => {
+  const res = await client.query(
+    `SELECT EXISTS (
+              SELECT 1 FROM question_marks
+               WHERE exam_session_id = $1 AND enrollment_id = $2 AND entered_by = $3
+            )
+            OR EXISTS (
+              SELECT 1 FROM result_status_history
+               WHERE result_id = $4 AND new_status = 'submitted' AND changed_by = $3
+            ) AS is_marker`,
+    [result.exam_session_id, result.enrollment_id, userId, result.id]
+  );
+  return res.rows[0].is_marker;
+};
+
+/** Grace marks already applied to a result, which are not part of its question marks. */
+const sumAppliedGraceMarks = async (resultId, client = pool) => {
+  const res = await client.query(
+    `SELECT COALESCE(SUM(marks_adjustment), 0) AS total
+       FROM result_moderations
+      WHERE result_id = $1 AND adjustment_type = 'grace_marks'`,
+    [resultId]
+  );
+  return Number(res.rows[0].total);
 };
 
 const insertResult = async (
@@ -733,6 +763,8 @@ module.exports = {
   findResultById,
   lockResultById,
   findResultBySessionAndEnrollment,
+  isResultMarker,
+  sumAppliedGraceMarks,
   insertResult,
   updateResultTotals,
   updateResultStatus,

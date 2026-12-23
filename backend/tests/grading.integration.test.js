@@ -274,8 +274,49 @@ describe('ExamGuard Grading, Moderation, Grace Marks & Rechecking (Live Neon DB)
     assert.equal(applied.body.data.result.totalMarks, 10);
     assert.equal(applied.body.data.result.grade, 'D');
 
-    // Now finish moderating & approving result1, then bulk publish session
+    // Recalculating a result returned for revision keeps its grace mark (5 + 4 + 1 = 10)
     assert.equal((await api('POST', `/api/v1/results/${result1Id}/start-moderation`, { token: modToken, body: {} })).status, 200);
+    assert.equal(
+      (await api('POST', `/api/v1/results/${result1Id}/moderations`, { token: modToken, body: { decision: 'revision_required', comments: 'Check again' } })).status,
+      201
+    );
+    const recalc = await api('POST', `/api/v1/grading/sessions/${sessionId}/calculate`, {
+      token: instToken,
+      body: { enrollmentId: enroll1Id },
+    });
+    assert.equal(recalc.status, 200);
+    assert.equal(recalc.body.data[0].totalMarks, 10);
+    assert.equal(recalc.body.data[0].graceMarks, 1);
+    assert.equal(recalc.body.data[0].grade, 'D');
+
+    // Nobody can decide their own grace mark request, administrators included
+    const own = await api('POST', '/api/v1/results/grace-mark-requests', {
+      token: adminToken,
+      body: { resultId: result2Id, requestedAdjustment: 1, reason: 'Own request' },
+    });
+    assert.equal(own.status, 201);
+    const ownDecision = await api('POST', `/api/v1/results/grace-mark-requests/${own.body.data.id}/decision`, {
+      token: adminToken,
+      body: { decision: 'approved', resolution: 'Self approval' },
+    });
+    assert.equal(ownDecision.status, 403);
+    assert.equal(ownDecision.body.code, 'SELF_REVIEW');
+    assert.equal(
+      (await api('POST', `/api/v1/results/grace-mark-requests/${own.body.data.id}/withdraw`, { token: adminToken, body: {} })).status,
+      200
+    );
+
+    // Nor can whoever submitted a result review it
+    assert.equal((await api('POST', `/api/v1/results/${result1Id}/submit`, { token: adminToken, body: {} })).status, 200);
+    assert.equal((await api('POST', `/api/v1/results/${result1Id}/start-moderation`, { token: modToken, body: {} })).status, 200);
+    const ownReview = await api('POST', `/api/v1/results/${result1Id}/moderations`, {
+      token: adminToken,
+      body: { decision: 'approved', comments: 'Self approval' },
+    });
+    assert.equal(ownReview.status, 403);
+    assert.equal(ownReview.body.code, 'SELF_REVIEW');
+
+    // Now finish moderating & approving result1, then bulk publish session
     assert.equal(
       (await api('POST', `/api/v1/results/${result1Id}/moderations`, { token: modToken, body: { decision: 'approved', comments: 'Approved after grace' } })).status,
       201
@@ -293,6 +334,7 @@ describe('ExamGuard Grading, Moderation, Grace Marks & Rechecking (Live Neon DB)
     assert.equal(myRes.status, 200);
     assert.equal(myRes.body.data.length, 1);
     assert.equal(myRes.body.data[0].totalMarks, 10);
+    assert.equal('graceMarks' in myRes.body.data[0], false);
     assert.equal((await api('GET', `/api/v1/results/${result2Id}`, { token: stu1Token })).status, 403);
   });
 

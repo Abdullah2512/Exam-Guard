@@ -52,7 +52,9 @@ export default function RequestPage({ kind }) {
   }
 
   const { result } = request
-  const steps = kind.getSteps(request, getResultAccess(user), user)
+  const access = getResultAccess(user)
+  const steps = kind.getSteps(request, access, user)
+  const notice = kind.getNotice(request, access, user)
 
   return (
     <div className="space-y-6" aria-busy={isLoading}>
@@ -70,6 +72,7 @@ export default function RequestPage({ kind }) {
         ))}
       </DetailHeader>
 
+      {notice && <p className="border bg-surface p-5 leading-6 text-ink-muted">{notice}</p>}
       <Panel title="Request">
         <DetailList
           items={[

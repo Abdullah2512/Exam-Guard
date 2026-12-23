@@ -100,9 +100,15 @@ export function buildRows({ enrollments, results, marks, attendance }) {
   })
 }
 
-/** Whether an unfinished result no longer equals its question marks. */
+/** What calculating again would make a result's total: its marks plus any applied grace marks. */
+export const getExpectedTotal = ({ graceMarks = 0, paperMaxMarks }, marksTotal) =>
+  graceMarks > 0 ? Math.min(paperMaxMarks, round2(marksTotal + graceMarks)) : marksTotal
+
+/** Whether an unfinished result no longer equals its question marks and grace marks. */
 export const isOutOfDate = ({ result, marksTotal }) =>
-  Boolean(result) && isEditable(result) && result.totalMarks !== marksTotal
+  Boolean(result) &&
+  isEditable(result) &&
+  result.totalMarks !== getExpectedTotal(result, marksTotal)
 
 const PAGE_SIZE = 20
 

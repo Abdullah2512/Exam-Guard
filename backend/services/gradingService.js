@@ -14,6 +14,13 @@ const isCoordinator = (user) => hasAnyRole(user, [ROLES.EXAM_COORDINATOR]);
 const isInstructor = (user) => hasAnyRole(user, [ROLES.INSTRUCTOR]);
 const isStudent = (user) => hasAnyRole(user, [ROLES.STUDENT]);
 
+/** Staff who are also students must not decide on their own marks. */
+const assertNotOwnResult = (user, studentUserId) => {
+  if (studentUserId === user.id) {
+    throw new AppError(403, 'You cannot decide on your own result', { code: 'SELF_REVIEW' });
+  }
+};
+
 const mapDbError = (err) => {
   if (!err || !err.code) throw err;
   if (err.code === '55000') {
@@ -276,7 +283,9 @@ const calculateSessionResults = (user, sessionId, { enrollmentId = null, reason 
 
     const calculated = [];
     for (const enr of targets) {
-      const existing = await gradingModel.findResultBySessionAndEnrollment(sessionId, enr.id, client);
+      const found = await gradingModel.findResultBySessionAndEnrollment(sessionId, enr.id, client);
+      // Locked, so that grace marks applied at the same moment are not missed.
+      const existing = found && (await gradingModel.lockResultById(found.id, client));
       if (existing && !['draft', 'revision_required'].includes(existing.status)) {
         if (enrollmentId) {
           throw new AppError(
@@ -288,7 +297,12 @@ const calculateSessionResults = (user, sessionId, { enrollmentId = null, reason 
         continue;
       }
 
-      const { totalMarks } = await gradingModel.sumMarksForEnrollment(sessionId, enr.id, client);
+      const marks = await gradingModel.sumMarksForEnrollment(sessionId, enr.id, client);
+      const graceMarks = existing ? await gradingModel.sumAppliedGraceMarks(existing.id, client) : 0;
+      const totalMarks =
+        graceMarks > 0
+          ? Math.min(Number(session.paper_max_marks), round2(marks.totalMarks + graceMarks))
+          : marks.totalMarks;
       const { grade } = calculateGrade(totalMarks, session.paper_max_marks);
 
       let resultId;
@@ -345,17 +359,25 @@ const listResults = (user, query) => {
   if (isInstructor(user)) {
     return gradingModel.listResults(query, { scopeInstructorUserId: user.id });
   }
-  return gradingModel.listResults(query, { scopeStudentUserId: user.id, onlyPublished: true });
+  return listMyPublishedResults(user, query);
 };
 
-const listMyPublishedResults = (user, query) =>
-  gradingModel.listResults(query, { scopeStudentUserId: user.id, onlyPublished: true });
+// Grace marks are internal, like the moderation records they come from.
+const hideGraceMarks = ({ graceMarks, ...result }) => result;
+
+const listMyPublishedResults = async (user, query) => {
+  const { items, meta } = await gradingModel.listResults(query, {
+    scopeStudentUserId: user.id,
+    onlyPublished: true,
+  });
+  return { items: items.map(hideGraceMarks), meta };
+};
 
 const getResultById = async (user, id) => {
   const result = await gradingModel.findResultById(id);
   if (!result) throw new AppError(404, 'Result not found', { code: 'RESULT_NOT_FOUND' });
   await assertCanReadResult(user, result);
-  return result;
+  return result.studentUserId === user.id ? hideGraceMarks(result) : result;
 };
 
 const submitResult = (user, resultId, reason = null, context = {}) =>
@@ -447,6 +469,12 @@ const submitResultModeration = (user, resultId, payload, context = {}) =>
         `Result must be under_moderation to submit a review (current: "${existing.status}")`,
         { code: 'INVALID_STATUS_TRANSITION' }
       );
+    }
+    assertNotOwnResult(user, existing.student_user_id);
+    if (await gradingModel.isResultMarker(existing, user.id, client)) {
+      throw new AppError(403, 'You cannot review a result that you marked or submitted', {
+        code: 'SELF_REVIEW',
+      });
     }
 
     const paperMaxMarks = await gradingModel.getPaperMaxMarks(existing.paper_version_id, client);
@@ -756,6 +784,11 @@ const decideGraceRequest = (user, requestId, { decision, resolution }, context =
         { code: 'INVALID_STATUS_TRANSITION' }
       );
     }
+    if (existing.requested_by === user.id) {
+      throw new AppError(403, 'You cannot decide your own grace mark request', { code: 'SELF_REVIEW' });
+    }
+    const { studentUserId } = await gradingModel.findResultById(existing.result_id, client);
+    assertNotOwnResult(user, studentUserId);
     const nowIso = new Date().toISOString();
     await gradingModel.updateGraceRequest(
       requestId,
@@ -1019,6 +1052,7 @@ const decideRecheckingRequest = (user, requestId, { decision, resolution }, cont
         code: 'INVALID_STATUS_TRANSITION',
       });
     }
+    assertNotOwnResult(user, existing.student_user_id);
     await gradingModel.updateRecheckingRequest(
       requestId,
       {
@@ -1063,6 +1097,7 @@ const completeRecheckingRequest = (user, requestId, { resolution, markUpdates = 
         code: 'INVALID_STATUS_TRANSITION',
       });
     }
+    assertNotOwnResult(user, existing.student_user_id);
 
     const result = await gradingModel.lockResultById(existing.result_id, client);
     const paperMax = await gradingModel.getPaperMaxMarks(result.paper_version_id, client);

@@ -16,6 +16,7 @@ import {
   countStudents,
   createRowPager,
   formatTotal,
+  getExpectedTotal,
   getMarksPath,
   getResultAccess,
   getResultPath,
@@ -79,7 +80,8 @@ function getColumns(examId, questionCount, canGrade) {
           <p className="mt-1 text-xs tabular-nums @lg:hidden">{totalText(row)}</p>
           {isOutOfDate(row) && (
             <p className="mt-1 text-xs text-ink-muted">
-              The question marks add up to {row.marksTotal}, not {row.result.totalMarks}.
+              The {row.result.graceMarks > 0 ? 'question and grace marks' : 'question marks'} add up to{' '}
+              {getExpectedTotal(row.result, row.marksTotal)}, not {row.result.totalMarks}.
             </p>
           )}
         </>
@@ -128,8 +130,7 @@ function getClassSteps({ exam, questions, rows, canGrade }, { canPublish }) {
         `Adds up the question marks and sets the grade of ${countStudents(editable.length)}.`,
         incomplete > 0 &&
           `Questions without a mark count as 0, which affects ${countStudents(incomplete)}.`,
-        drafts.some(isOutOfDate) &&
-          'Any grace marks or correction already added to an unsubmitted result are lost.',
+        drafts.some(({ result }) => result.graceMarks > 0) && 'Grace marks already applied are kept.',
       ),
       // The API keeps the note only for results it creates.
       fields: drafts.length < editable.length ? noteFields : [],
@@ -148,7 +149,7 @@ function getClassSteps({ exam, questions, rows, canGrade }, { canPublish }) {
         `Sends ${countResults(drafts.length)} to moderation. After that, marks cannot be changed unless a moderator asks for a revision.`,
         incomplete > 0 && `Questions without a mark count as 0, which affects ${countResults(incomplete)}.`,
         outOfDate > 0 &&
-          `The total of ${countResults(outOfDate)} differs from the question marks. Calculate first, unless that is due to grace marks or a correction.`,
+          `The total of ${countResults(outOfDate)} is out of date, because marks changed after it was calculated. Calculate first.`,
       ),
       async submit({ reason }) {
         await submitResults(drafts.map(({ result }) => result.id), reason)

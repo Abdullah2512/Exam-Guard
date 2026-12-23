@@ -30,6 +30,7 @@ import {
   getPercentage,
   getResultAccess,
   isEditable,
+  isOutOfDate,
   MY_RESULTS_PATH,
   RESULTS_PATH,
   sumMarks,
@@ -78,24 +79,39 @@ const recalculateStep = {
   label: 'Recalculate',
   done: 'Result calculated',
   description:
-    'The total becomes the sum of the question marks. Any grace marks or correction already added to this result are lost.',
+    'The total becomes the sum of the question marks, plus any grace marks already applied.',
   fields: [],
   submit: (id, values, { examSessionId, enrollmentId }) =>
     calculateResults(examSessionId, { enrollmentId }),
 }
 
+/** Whether the user marked or submitted the result, so that someone else has to review it. */
+const isMarker = ({ staff }, user) =>
+  staff.questions.some(({ mark }) => mark?.enteredBy === user.id) ||
+  staff.history.some(({ newStatus, changedBy }) => newStatus === 'submitted' && changedBy === user.id)
+
+/** Why a moderator cannot review this result themselves, if so. */
+function getReviewNotice(result, access, user) {
+  const isInReview = result.status === 'submitted' || result.status === 'under_moderation'
+  if (!result.staff || !access.canModerate || !isInReview) return null
+  if (result.isOwn) return 'This is your own result, so another moderator has to review it.'
+  return isMarker(result, user)
+    ? 'You marked or submitted this result, so another moderator has to review it.'
+    : null
+}
+
 /** What the API lets this user do with the result now, the main step first. */
-function getSteps(result, access) {
+function getSteps(result, access, canReview) {
   const { status, staff, isOwn, rechecking } = result
   const steps = []
   if (staff) {
     const total = sumMarks(staff.questions.flatMap(({ mark }) => mark ?? []))
     if (staff.canGrade && isEditable(result)) {
       steps.push(submitStep)
-      if (total !== result.totalMarks) steps.push(recalculateStep)
+      if (isOutOfDate({ result, marksTotal: total })) steps.push(recalculateStep)
     }
-    if (access.canModerate && status === 'submitted') steps.push(startStep)
-    if (access.canModerate && status === 'under_moderation') {
+    if (canReview && status === 'submitted') steps.push(startStep)
+    if (canReview && status === 'under_moderation') {
       steps.push({
         label: 'Record decision',
         done: 'Decision recorded',
@@ -171,7 +187,9 @@ export default function ResultPage() {
 
   const { staff, policy, rechecking, examSessionId } = result
   const percentage = getPercentage(result)
-  const steps = getSteps(result, getResultAccess(user))
+  const access = getResultAccess(user)
+  const reviewNotice = getReviewNotice(result, access, user)
+  const steps = getSteps(result, access, access.canModerate && !reviewNotice)
 
   return (
     <div className="space-y-6" aria-busy={isLoading}>
@@ -205,6 +223,9 @@ export default function ResultPage() {
         )}
       </DetailHeader>
 
+      {reviewNotice && (
+        <p className="border bg-surface p-5 leading-6 text-ink-muted">{reviewNotice}</p>
+      )}
       <Panel title="Result">
         <DetailList
           items={[

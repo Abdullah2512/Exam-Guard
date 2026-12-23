@@ -8,7 +8,7 @@ import Panel from '../../components/ui/Panel.jsx'
 import RecordStatus from '../../components/ui/RecordStatus.jsx'
 import { useApiData } from '../../hooks/useApiData.js'
 import { formatDateTime } from '../../lib/format.js'
-import { sumMarks } from './resultRules.js'
+import { getExpectedTotal, sumMarks } from './resultRules.js'
 import { fetchMarkHistory } from './resultService.js'
 
 function renderChange({ newStatus, reason }) {
@@ -94,7 +94,9 @@ export function QuestionMarksPanel({ result, questions }) {
       description={
         total === result.totalMarks
           ? `They add up to ${total}`
-          : `They add up to ${total}, while the result’s total is ${result.totalMarks}`
+          : result.graceMarks > 0 && getExpectedTotal(result, total) === result.totalMarks
+            ? `They add up to ${total}. With ${result.graceMarks} grace marks, the result’s total is ${result.totalMarks}`
+            : `They add up to ${total}, while the result’s total is ${result.totalMarks}`
       }
     >
       <ol>
