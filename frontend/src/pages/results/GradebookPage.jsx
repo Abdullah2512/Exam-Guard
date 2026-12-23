@@ -2,13 +2,11 @@ import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import FormDialog from '../../components/form/FormDialog.jsx'
 import DetailHeader from '../../components/records/DetailHeader.jsx'
-import DetailList from '../../components/records/DetailList.jsx'
 import RecordList from '../../components/records/RecordList.jsx'
 import RecordName from '../../components/records/RecordName.jsx'
 import Button from '../../components/ui/Button.jsx'
 import { foldLastColumn } from '../../components/ui/foldLastColumn.jsx'
 import LoadState from '../../components/ui/LoadState.jsx'
-import Panel from '../../components/ui/Panel.jsx'
 import RecordStatus from '../../components/ui/RecordStatus.jsx'
 import { useToast } from '../../components/ui/toastContext.js'
 import { useAuth } from '../../features/auth/useAuth.js'
@@ -32,6 +30,7 @@ import {
   publishExamResults,
   submitResults,
 } from '../../features/results/resultService.js'
+import StatisticsPanel from '../../features/results/StatisticsPanel.jsx'
 import { useApiData } from '../../hooks/useApiData.js'
 
 const filters = [
@@ -108,29 +107,6 @@ function getColumns(examId, questionCount, canGrade) {
     },
     statusColumn,
   ]
-}
-
-function StatisticsPanel({ statistics }) {
-  const { summary, gradeDistribution, paperMaxMarks, passThresholdPercent } = statistics
-  const grades = Object.entries(gradeDistribution).sort(([a], [b]) => a.localeCompare(b))
-
-  return (
-    <Panel
-      title="Statistics"
-      description={`Covers every calculated result, published or not. The pass mark is ${passThresholdPercent}%.`}
-    >
-      <DetailList
-        items={[
-          ['Results', summary.totalStudents],
-          ['Average', `${summary.meanMarks} / ${paperMaxMarks}`],
-          ['Median', `${summary.medianMarks} / ${paperMaxMarks}`],
-          ['Lowest to highest', `${summary.minMarks} to ${summary.maxMarks}`],
-          ['Passed', `${summary.passCount} (${summary.passRatePercent}%)`],
-          ['Grades', grades.map(([grade, count]) => `${grade}: ${count}`).join(', ')],
-        ]}
-      />
-    </Panel>
-  )
 }
 
 const joinNotes = (...notes) => notes.filter(Boolean).join(' ')

@@ -1,6 +1,7 @@
 import RecordName from '../../components/records/RecordName.jsx'
 import { foldLastColumn } from '../../components/ui/foldLastColumn.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
+import { describeAction, describeArea } from '../../features/audit/auditRules.js'
 import { getExamPath } from '../../features/exams/examRules.js'
 import { formatDate, formatTime } from '../../lib/format.js'
 
@@ -87,20 +88,14 @@ export const studentExamColumns = [
   }),
 ]
 
-/** Audit codes such as "auth.login_failed" are shown as "Login failed" and "Auth". */
-function humanize(code) {
-  const words = code.replaceAll('_', ' ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
 const actionColumn = {
   key: 'action',
   header: 'Activity',
   className: 'w-full',
   render: (row) => (
     <>
-      <p className="font-medium">{humanize(row.action.split('.').at(-1))}</p>
-      <p className="mt-0.5 text-xs text-ink-muted">{humanize(row.action.split('.')[0])}</p>
+      <p className="font-medium">{describeAction(row.action)}</p>
+      <p className="mt-0.5 text-xs text-ink-muted">{describeArea(row.action)}</p>
     </>
   ),
 }

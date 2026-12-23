@@ -25,6 +25,12 @@ export function formatDay(value) {
   return dayFormatter.format(new Date(value))
 }
 
+/** Shows a code from the API as words, e.g. "under_review" as "Under review". */
+export function formatCode(code) {
+  const words = code.replaceAll('_', ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 export function formatTime(value) {
   return timeFormatter.format(new Date(value))
 }

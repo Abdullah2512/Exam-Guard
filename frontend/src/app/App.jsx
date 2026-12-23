@@ -9,6 +9,8 @@ import { outcomes, topics } from '../features/question-bank/catalogs.js'
 import { graceRequests, recheckingRequests } from '../features/results/requestKinds.js'
 import ResultAccessRoute from '../features/results/ResultAccessRoute.jsx'
 import AcademicPages from '../pages/academic/AcademicPages.jsx'
+import AuditLogPage from '../pages/audit/AuditLogPage.jsx'
+import AuditLogsPage from '../pages/audit/AuditLogsPage.jsx'
 import DashboardPage from '../pages/dashboard/DashboardPage.jsx'
 import ExamPage from '../pages/exams/ExamPage.jsx'
 import ExamsPage from '../pages/exams/ExamsPage.jsx'
@@ -16,12 +18,15 @@ import ExamInvigilatorsPage from '../pages/invigilation/ExamInvigilatorsPage.jsx
 import InvigilationPage from '../pages/invigilation/InvigilationPage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
+import NotificationsPage from '../pages/notifications/NotificationsPage.jsx'
 import PlaceholderPage from '../pages/PlaceholderPage.jsx'
 import PaperPage from '../pages/papers/PaperPage.jsx'
 import PapersPage from '../pages/papers/PapersPage.jsx'
 import CatalogPage from '../pages/question-bank/CatalogPage.jsx'
 import QuestionPage from '../pages/question-bank/QuestionPage.jsx'
 import QuestionsPage from '../pages/question-bank/QuestionsPage.jsx'
+import ExamPerformancePage from '../pages/reports/ExamPerformancePage.jsx'
+import ReportPage from '../pages/reports/ReportPage.jsx'
 import GradebookPage from '../pages/results/GradebookPage.jsx'
 import MarksPage from '../pages/results/MarksPage.jsx'
 import RequestPage from '../pages/results/RequestPage.jsx'
@@ -38,7 +43,13 @@ import SeatingPage from '../pages/seating/SeatingPage.jsx'
 import SeatingPlanPage from '../pages/seating/SeatingPlanPage.jsx'
 import UserDetailPage from '../pages/users/UserDetailPage.jsx'
 import UsersPage from '../pages/users/UsersPage.jsx'
-import { DASHBOARD_PATH, findItemByPath, LOGIN_PATH, placeholderItems } from './navigation.js'
+import {
+  DASHBOARD_PATH,
+  findItemByPath,
+  LOGIN_PATH,
+  NOTIFICATIONS_PATH,
+  placeholderItems,
+} from './navigation.js'
 
 export default function App() {
   return (
@@ -54,6 +65,7 @@ export default function App() {
               <Route element={<DashboardLayout />}>
                 <Route index element={<Navigate to={DASHBOARD_PATH} replace />} />
                 <Route path={DASHBOARD_PATH} element={<DashboardPage />} />
+                <Route path={NOTIFICATIONS_PATH} element={<NotificationsPage />} />
                 <Route element={<RoleRoute item={findItemByPath('/users')} />}>
                   <Route path="/users" element={<UsersPage />} />
                   <Route path="/users/:userId" element={<UserDetailPage />} />
@@ -108,6 +120,14 @@ export default function App() {
                     <Route path="/results/grace-marks" element={<RequestsPage kind={graceRequests} />} />
                     <Route path="/results/grace-marks/:requestId" element={<RequestPage kind={graceRequests} />} />
                   </Route>
+                </Route>
+                <Route element={<RoleRoute item={findItemByPath('/reports')} />}>
+                  <Route path="/reports" element={<ExamPerformancePage />} />
+                  <Route path="/reports/:reportKey" element={<ReportPage />} />
+                </Route>
+                <Route element={<RoleRoute item={findItemByPath('/audit-logs')} />}>
+                  <Route path="/audit-logs" element={<AuditLogsPage />} />
+                  <Route path="/audit-logs/:entryId" element={<AuditLogPage />} />
                 </Route>
                 {placeholderItems.map((item) => (
                   <Route key={item.path} element={<RoleRoute item={item} />}>

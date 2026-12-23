@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useApiData } from '../../hooks/useApiData.js'
 import RecordPicker from '../form/RecordPicker.jsx'
 import SelectField from '../form/SelectField.jsx'
+import TextField from '../ui/TextField.jsx'
 import Button from '../ui/Button.jsx'
 import DataTable from '../ui/DataTable.jsx'
 import LoadState from '../ui/LoadState.jsx'
@@ -10,7 +11,18 @@ import Pagination from './Pagination.jsx'
 import SearchField from './SearchField.jsx'
 
 function Filter({ filter, value, params, onChange }) {
-  const { label, lookup, options, emptyLabel } = filter
+  const { label, lookup, options, emptyLabel, type } = filter
+
+  if (type === 'date') {
+    return (
+      <TextField
+        type="date"
+        label={label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    )
+  }
 
   return lookup ? (
     <RecordPicker
@@ -40,7 +52,7 @@ function Filter({ filter, value, params, onChange }) {
  *
  * fetchPage(params) -> { items, meta } must be stable, as must `baseParams`.
  * Without a `searchLabel` there is no search box, for lists the API cannot search.
- * filters: { name, label, emptyLabel, options | lookup, toParams?(value),
+ * filters: { name, label, emptyLabel, options | lookup | type: 'date', toParams?(value),
  *   getLookupParams?(read) narrows a lookup by another filter's value,
  *   resets?: names of the filters cleared when this one changes }
  */

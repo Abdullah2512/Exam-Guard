@@ -1,6 +1,7 @@
 import {
   Armchair,
   BarChart3,
+  Bell,
   CalendarDays,
   ClipboardCheck,
   GraduationCap,
@@ -16,6 +17,7 @@ import { getKnownRoles, ROLES } from '../features/auth/roles.js'
 
 export const LOGIN_PATH = '/login'
 export const DASHBOARD_PATH = '/dashboard'
+export const NOTIFICATIONS_PATH = '/notifications'
 
 const { ADMINISTRATOR, EXAM_COORDINATOR, MODERATOR, INSTRUCTOR, INVIGILATOR, STUDENT } = ROLES
 
@@ -30,7 +32,10 @@ const { ADMINISTRATOR, EXAM_COORDINATOR, MODERATOR, INSTRUCTOR, INVIGILATOR, STU
  */
 const navigationGroups = [
   {
-    items: [{ label: 'Dashboard', path: DASHBOARD_PATH, icon: LayoutDashboard }],
+    items: [
+      { label: 'Dashboard', path: DASHBOARD_PATH, icon: LayoutDashboard },
+      { label: 'Notifications', path: NOTIFICATIONS_PATH, icon: Bell },
+    ],
   },
   {
     label: 'Academics',
@@ -120,7 +125,6 @@ const navigationGroups = [
         label: 'Reports & Analytics',
         path: '/reports',
         icon: BarChart3,
-        summary: 'Examination and performance reports.',
         roles: [ADMINISTRATOR, EXAM_COORDINATOR, MODERATOR, INSTRUCTOR],
       },
     ],
@@ -132,7 +136,6 @@ const navigationGroups = [
         label: 'Audit Logs',
         path: '/audit-logs',
         icon: ScrollText,
-        summary: 'A record of sensitive actions and who performed them.',
         roles: [ADMINISTRATOR],
       },
       {

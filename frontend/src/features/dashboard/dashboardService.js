@@ -10,8 +10,3 @@ export async function fetchMyDashboard() {
   const response = await apiClient.get('/dashboards/me')
   return response.data.data
 }
-
-export async function fetchLatestNotifications() {
-  const response = await apiClient.get('/notifications', { params: { limit: 5 } })
-  return response.data.data
-}
