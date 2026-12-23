@@ -11,6 +11,7 @@ const NO_PARAMS = {}
  * Searchable choice of an existing record; `value` is its id. It searches on
  * the server, because lists are paginated and can be long.
  *
+ * onChange(id, option) receives '' alone when the choice is cleared.
  * lookup: { fetchPage(params) -> { items, meta }, fetchOne(id) -> record,
  *           toOption(record) -> { id, label, detail? } }
  */
@@ -100,7 +101,7 @@ export default function RecordPicker({
   function choose(option) {
     setSelected(option)
     setOpen(false)
-    onChange(option.id)
+    onChange(option.id, option)
   }
 
   function handleKeyDown(event) {

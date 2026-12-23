@@ -5,7 +5,7 @@ export default function QuickActions({ actions }) {
   return (
     <nav aria-label="Quick actions" className="flex flex-wrap gap-3">
       {actions.map(({ label, path }) => {
-        const { icon: Icon } = findItemByPath(path)
+        const { icon: Icon } = findItemByPath(path.split('?')[0])
         return (
           <Link
             key={label}

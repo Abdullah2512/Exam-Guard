@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import Alert from '../ui/Alert.jsx'
 import Button from '../ui/Button.jsx'
 import Dialog from '../ui/Dialog.jsx'
-import { getVisibleFields, validateFields } from './fieldRules.js'
+import { getEmptyValue, getVisibleFields, validateFields } from './fieldRules.js'
 import FormField from './FormField.jsx'
 
 function getInitialValues(fields, initialValues) {
   return Object.fromEntries(
-    fields.map(({ name, type }) => [name, initialValues[name] ?? (type === 'checkboxes' ? [] : '')]),
+    fields.map((field) => [field.name, initialValues[field.name] ?? getEmptyValue(field)]),
   )
 }
 
@@ -47,10 +47,11 @@ export default function FormDialog({
 
   function handleChange(name, value) {
     const resets = fields.find((field) => field.name === name).resets ?? []
+    const emptied = fields.filter((field) => resets.includes(field.name))
     const changed = [name, ...resets]
     setValues((current) => ({
       ...current,
-      ...Object.fromEntries(resets.map((reset) => [reset, ''])),
+      ...Object.fromEntries(emptied.map((field) => [field.name, getEmptyValue(field)])),
       [name]: value,
     }))
     setFieldErrors((current) =>

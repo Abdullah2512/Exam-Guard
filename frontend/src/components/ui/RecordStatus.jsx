@@ -4,18 +4,24 @@ const tones = {
   active: 'success',
   open: 'success',
   enrolled: 'success',
+  approved: 'success',
   planned: 'info',
+  submitted: 'info',
   pending: 'warning',
   withdrawn: 'warning',
+  revision_required: 'warning',
   locked: 'danger',
   cancelled: 'danger',
+  rejected: 'danger',
 }
 
-/** Badge for the status values shared by accounts and academic records. */
+/** Badge for the status values of accounts, academic records and questions. */
 export default function RecordStatus({ status }) {
+  const label = status.replaceAll('_', ' ')
+
   return (
     <StatusBadge tone={tones[status] ?? 'neutral'}>
-      {status.charAt(0).toUpperCase() + status.slice(1)}
+      {label.charAt(0).toUpperCase() + label.slice(1)}
     </StatusBadge>
   )
 }

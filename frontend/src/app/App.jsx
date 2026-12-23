@@ -4,11 +4,15 @@ import ToastProvider from '../components/ui/ToastProvider.jsx'
 import AuthProvider from '../features/auth/AuthProvider.jsx'
 import { GuestRoute, ProtectedRoute } from '../features/auth/RouteGuards.jsx'
 import RoleRoute from '../features/auth/RoleRoute.jsx'
+import { outcomes, topics } from '../features/question-bank/catalogs.js'
 import AcademicPages from '../pages/academic/AcademicPages.jsx'
 import DashboardPage from '../pages/dashboard/DashboardPage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 import PlaceholderPage from '../pages/PlaceholderPage.jsx'
+import CatalogPage from '../pages/question-bank/CatalogPage.jsx'
+import QuestionPage from '../pages/question-bank/QuestionPage.jsx'
+import QuestionsPage from '../pages/question-bank/QuestionsPage.jsx'
 import UserDetailPage from '../pages/users/UserDetailPage.jsx'
 import UsersPage from '../pages/users/UsersPage.jsx'
 import { DASHBOARD_PATH, findItemByPath, LOGIN_PATH, placeholderItems } from './navigation.js'
@@ -33,6 +37,12 @@ export default function App() {
                 </Route>
                 <Route element={<RoleRoute item={findItemByPath('/academics')} />}>
                   <Route path="/academics/:resource?/:recordId?" element={<AcademicPages />} />
+                </Route>
+                <Route element={<RoleRoute item={findItemByPath('/question-bank')} />}>
+                  <Route path="/question-bank" element={<QuestionsPage />} />
+                  <Route path="/question-bank/questions/:questionId" element={<QuestionPage />} />
+                  <Route path="/question-bank/topics" element={<CatalogPage key="topics" catalog={topics} />} />
+                  <Route path="/question-bank/outcomes" element={<CatalogPage key="outcomes" catalog={outcomes} />} />
                 </Route>
                 {placeholderItems.map((item) => (
                   <Route key={item.path} element={<RoleRoute item={item} />}>

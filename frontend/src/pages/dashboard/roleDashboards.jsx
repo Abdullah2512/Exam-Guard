@@ -161,7 +161,7 @@ export const roleDashboards = {
     intro: 'Questions, papers and results waiting for review.',
     quickActions: [
       { label: 'Review papers', path: '/paper-moderation' },
-      { label: 'Review questions', path: '/question-bank' },
+      { label: 'Review questions', path: '/question-bank?versionStatus=submitted' },
       { label: 'Review results', path: '/results' },
     ],
     getStats: ({ kpis }) => [

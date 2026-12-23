@@ -4,12 +4,18 @@
  *   maxLength?, validate?(value, values) -> message, visible?(values),
  *   resets?: names cleared when this field changes, inputProps? }
  * type: text (default), email, number, date, password, textarea,
- *   select and checkboxes ({ options }), or
- *   record ({ lookup, params?(values), waitFor?(values) -> message, emptyText? }).
+ *   select and checkboxes ({ options }), or record and records ({ lookup,
+ *   params?(values), waitFor?(values) -> message, emptyText? }), where records
+ *   holds a list of { id, label }. A field with its own `control` component
+ *   also sets `emptyValue`.
  * `name` matches the API's field name, so its validation errors find the field.
  */
 export function isRequired(field, values) {
   return typeof field.required === 'function' ? field.required(values) : Boolean(field.required)
+}
+
+export function getEmptyValue({ type, emptyValue }) {
+  return emptyValue ?? (type === 'checkboxes' || type === 'records' ? [] : '')
 }
 
 export function getVisibleFields(fields, values) {

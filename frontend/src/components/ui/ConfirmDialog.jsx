@@ -4,7 +4,14 @@ import Button from './Button.jsx'
 import Dialog from './Dialog.jsx'
 
 /** Asks before a consequential action. Stays open and explains if it fails. */
-export default function ConfirmDialog({ title, confirmLabel, onConfirm, onClose, children }) {
+export default function ConfirmDialog({
+  title,
+  confirmLabel,
+  variant = 'danger',
+  onConfirm,
+  onClose,
+  children,
+}) {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const inFlight = useRef(false)
@@ -34,7 +41,7 @@ export default function ConfirmDialog({ title, confirmLabel, onConfirm, onClose,
         <Button variant="secondary" disabled={busy} onClick={onClose}>
           Go back
         </Button>
-        <Button variant="danger" loading={busy} onClick={handleConfirm}>
+        <Button variant={variant} loading={busy} onClick={handleConfirm}>
           {confirmLabel}
         </Button>
       </div>

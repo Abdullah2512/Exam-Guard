@@ -9,13 +9,14 @@ import LoadState from '../ui/LoadState.jsx'
 import Pagination from './Pagination.jsx'
 import SearchField from './SearchField.jsx'
 
-function Filter({ filter, value, onChange }) {
+function Filter({ filter, value, params, onChange }) {
   const { label, lookup, options, emptyLabel } = filter
 
   return lookup ? (
     <RecordPicker
       label={label}
       lookup={lookup}
+      params={params}
       value={value}
       placeholder={emptyLabel}
       clearable
@@ -38,7 +39,9 @@ function Filter({ filter, value, onChange }) {
  * and shared links restore it; `urlPrefix` separates two lists on one page.
  *
  * fetchPage(params) -> { items, meta } must be stable, as must `baseParams`.
- * filters: { name, label, emptyLabel, options | lookup, toParams?(value) }
+ * filters: { name, label, emptyLabel, options | lookup, toParams?(value),
+ *   getLookupParams?(read) narrows a lookup by another filter's value,
+ *   resets?: names of the filters cleared when this one changes }
  */
 export default function RecordList({
   caption,
@@ -101,7 +104,14 @@ export default function RecordList({
             key={filter.name}
             filter={filter}
             value={read(filter.name)}
-            onChange={(value) => update({ [filter.name]: value, page: '' })}
+            params={filter.getLookupParams?.(read)}
+            onChange={(value) =>
+              update({
+                ...Object.fromEntries((filter.resets ?? []).map((name) => [name, ''])),
+                [filter.name]: value,
+                page: '',
+              })
+            }
           />
         ))}
       </div>

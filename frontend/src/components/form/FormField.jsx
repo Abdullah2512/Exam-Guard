@@ -1,6 +1,7 @@
 import TextField from '../ui/TextField.jsx'
 import CheckboxGroup from './CheckboxGroup.jsx'
 import PasswordField from './PasswordField.jsx'
+import RecordMultiPicker from './RecordMultiPicker.jsx'
 import RecordPicker from './RecordPicker.jsx'
 import SelectField from './SelectField.jsx'
 import TextAreaField from './TextAreaField.jsx'
@@ -20,13 +21,18 @@ export default function FormField({ field, values, error, onChange }) {
   }
   const handleChange = (value) => onChange(name, value)
 
+  if (field.control) {
+    const CustomControl = field.control
+    return <CustomControl {...common} onChange={handleChange} />
+  }
   if (type === 'checkboxes') {
     return <CheckboxGroup {...common} name={name} options={options} onChange={handleChange} />
   }
-  if (type === 'record') {
+  if (type === 'record' || type === 'records') {
+    const Picker = type === 'record' ? RecordPicker : RecordMultiPicker
     const waitingFor = field.waitFor?.(values)
     return (
-      <RecordPicker
+      <Picker
         {...common}
         hint={waitingFor ?? hint}
         disabled={Boolean(waitingFor)}

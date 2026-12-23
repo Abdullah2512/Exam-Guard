@@ -60,7 +60,6 @@ const navigationGroups = [
         label: 'Question Bank',
         path: '/question-bank',
         icon: Library,
-        summary: 'Course questions, their versions and review status.',
         roles: [ADMINISTRATOR, MODERATOR, INSTRUCTOR],
       },
       {
