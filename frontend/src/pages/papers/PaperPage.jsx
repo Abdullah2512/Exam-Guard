@@ -17,7 +17,7 @@ import {
   titleField,
 } from '../../features/papers/paperFields.js'
 import PaperQuestions from '../../features/papers/PaperQuestions.jsx'
-import { HistoryPanel, ReviewsPanel } from '../../features/papers/PaperRecords.jsx'
+import { PaperHistoryPanel, ReviewsPanel } from '../../features/papers/PaperRecords.jsx'
 import {
   getNextStep,
   getPaperAccess,
@@ -153,7 +153,7 @@ function Paper({ paperId }) {
             canSeeAnswers={access.canSeeAnswers}
             onChange={reload}
           />
-          <HistoryPanel history={version.history} />
+          <PaperHistoryPanel history={version.history} />
           {versions.length > 1 && <VersionsPanel versions={versions} shownId={version.id} />}
         </>
       ) : (

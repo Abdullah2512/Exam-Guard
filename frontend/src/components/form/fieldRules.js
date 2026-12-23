@@ -1,9 +1,10 @@
 /**
  * Field definition used by FormDialog:
- * { name, label, type?, hint?, required?: boolean | (values) => boolean,
+ * { name, label, type?, hint?: text | (values) => text,
+ *   required?: boolean | (values) => boolean,
  *   requiredText?, maxLength?, validate?(value, values) -> message, visible?(values),
  *   resets?: names cleared when this field changes, inputProps? }
- * type: text (default), email, number, date, password, textarea,
+ * type: text (default), email, number, date, time, password, textarea,
  *   select and checkboxes ({ options }), or record and records ({ lookup,
  *   params?(values), waitFor?(values) -> message, emptyText? }), where records
  *   holds a list of { id, label }. A field with its own `control` component

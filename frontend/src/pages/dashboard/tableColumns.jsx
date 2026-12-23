@@ -1,5 +1,7 @@
+import RecordName from '../../components/records/RecordName.jsx'
 import { foldLastColumn } from '../../components/ui/foldLastColumn.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
+import { getExamPath } from '../../features/exams/examRules.js'
 import { formatDate, formatTime } from '../../lib/format.js'
 
 const sessionStatuses = {
@@ -34,10 +36,9 @@ const examColumn = {
   header: 'Exam',
   className: 'w-full',
   render: (row) => (
-    <>
-      <p className="font-medium wrap-anywhere">{row.title}</p>
-      {row.course_code && <p className="mt-0.5 text-xs text-ink-muted">{row.course_code}</p>}
-    </>
+    <RecordName to={getExamPath(row.exam_session_id ?? row.id)} detail={row.course_code}>
+      {row.title}
+    </RecordName>
   ),
 }
 
@@ -53,10 +54,9 @@ export const sessionColumns = [
 const dutyExamColumn = {
   ...examColumn,
   render: (row) => (
-    <>
-      <p className="font-medium wrap-anywhere">{row.title}</p>
-      <p className="mt-0.5 text-xs text-ink-muted">Room {row.room_code}</p>
-    </>
+    <RecordName to={getExamPath(row.exam_session_id)} detail={`Room ${row.room_code}`}>
+      {row.title}
+    </RecordName>
   ),
 }
 

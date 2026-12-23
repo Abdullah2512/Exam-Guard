@@ -76,13 +76,11 @@ const navigationGroups = [
         label: 'Exam Scheduling',
         path: '/exam-scheduling',
         icon: CalendarDays,
-        summary: 'Exam sessions, dates, time slots and rooms.',
-        roles: [ADMINISTRATOR, EXAM_COORDINATOR, STUDENT],
+        roles: [ADMINISTRATOR, EXAM_COORDINATOR, INSTRUCTOR, INVIGILATOR, STUDENT],
         roleText: {
-          [STUDENT]: {
-            label: 'My Exams',
-            summary: 'Dates, times and rooms for your exams.',
-          },
+          [INSTRUCTOR]: { label: 'Exam Schedule' },
+          [INVIGILATOR]: { label: 'Exam Schedule' },
+          [STUDENT]: { label: 'My Exams' },
         },
       },
       {

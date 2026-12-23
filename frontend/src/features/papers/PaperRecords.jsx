@@ -1,5 +1,4 @@
-import DataTable from '../../components/ui/DataTable.jsx'
-import { foldLastColumn } from '../../components/ui/foldLastColumn.jsx'
+import HistoryPanel, { HistoryNote } from '../../components/records/HistoryPanel.jsx'
 import Panel from '../../components/ui/Panel.jsx'
 import RecordStatus from '../../components/ui/RecordStatus.jsx'
 import { formatDateTime } from '../../lib/format.js'
@@ -26,34 +25,15 @@ export function ReviewsPanel({ reviews }) {
   )
 }
 
-const historyColumns = foldLastColumn(
-  {
-    key: 'change',
-    header: 'Change',
-    className: 'w-full',
-    render: ({ newStatus, reason }) => (
-      <>
-        <RecordStatus status={newStatus} />
-        {reason && <p className="mt-2 leading-6 wrap-anywhere whitespace-pre-line">{reason}</p>}
-      </>
-    ),
-  },
-  {
-    key: 'when',
-    header: 'By',
-    render: ({ changedByName, changedAt }) => (
-      <>
-        <p className="font-medium">{changedByName ?? 'Unknown'}</p>
-        <p className="mt-0.5 text-xs whitespace-nowrap text-ink-muted">{formatDateTime(changedAt)}</p>
-      </>
-    ),
-  },
-)
-
-export function HistoryPanel({ history }) {
+function renderChange({ newStatus, reason }) {
   return (
-    <Panel title="Status history">
-      <DataTable caption="Status history" columns={historyColumns} rows={history} />
-    </Panel>
+    <>
+      <RecordStatus status={newStatus} />
+      <HistoryNote>{reason}</HistoryNote>
+    </>
   )
+}
+
+export function PaperHistoryPanel({ history }) {
+  return <HistoryPanel title="Status history" history={history} renderChange={renderChange} />
 }

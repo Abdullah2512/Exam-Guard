@@ -11,7 +11,8 @@ const nativeControls = { select: SelectField, textarea: TextAreaField, password:
 
 /** Renders one field definition; see fieldRules.js for its shape. */
 export default function FormField({ field, values, error, onChange }) {
-  const { name, type = 'text', hint, options } = field
+  const { name, type = 'text', options } = field
+  const hint = typeof field.hint === 'function' ? field.hint(values) : field.hint
   const optional = !isRequired(field, values) && type !== 'select'
   const common = {
     label: optional ? `${field.label} (optional)` : field.label,

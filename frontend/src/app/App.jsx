@@ -7,6 +7,8 @@ import RoleRoute from '../features/auth/RoleRoute.jsx'
 import { outcomes, topics } from '../features/question-bank/catalogs.js'
 import AcademicPages from '../pages/academic/AcademicPages.jsx'
 import DashboardPage from '../pages/dashboard/DashboardPage.jsx'
+import ExamPage from '../pages/exams/ExamPage.jsx'
+import ExamsPage from '../pages/exams/ExamsPage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 import PlaceholderPage from '../pages/PlaceholderPage.jsx'
@@ -49,6 +51,10 @@ export default function App() {
                 <Route element={<RoleRoute item={findItemByPath('/paper-moderation')} />}>
                   <Route path="/paper-moderation" element={<PapersPage />} />
                   <Route path="/paper-moderation/:paperId" element={<PaperPage />} />
+                </Route>
+                <Route element={<RoleRoute item={findItemByPath('/exam-scheduling')} />}>
+                  <Route path="/exam-scheduling" element={<ExamsPage />} />
+                  <Route path="/exam-scheduling/:examId" element={<ExamPage />} />
                 </Route>
                 {placeholderItems.map((item) => (
                   <Route key={item.path} element={<RoleRoute item={item} />}>

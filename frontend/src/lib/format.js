@@ -13,6 +13,18 @@ export function formatDate(value) {
   return dateFormatter.format(new Date(value))
 }
 
+const dayFormatter = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+/** Like formatDate, for lists that span years, e.g. "Mon, 11 Jan 2027". */
+export function formatDay(value) {
+  return dayFormatter.format(new Date(value))
+}
+
 export function formatTime(value) {
   return timeFormatter.format(new Date(value))
 }
